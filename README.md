@@ -13,3 +13,45 @@ Read README.md and flow.py first.
    Accessibility under its own name.
 
 Commit after each step works.
+
+## The app
+
+A native Swift app. Speech recognition and AI both run on the Mac by default, so
+there are no accounts, keys or costs. Needs macOS 26 or later on Apple silicon, and Apple
+Intelligence for the AI parts. This replaces the `flow.py` plan above, since that
+file was never committed.
+
+    ./build.sh    # makes dist/Voice Flow.app
+    ./check.sh    # runs the checks and saves a picture of every screen
+
+| Keys | What it does |
+|---|---|
+| Hold Right Option | Dictate, release to paste |
+| Double-tap Right Option | Hands-free, tap again to finish |
+| Right Option + Control | Edit the selected text by voice |
+| Right Option + Shift | Ask the AI a question; it answers out loud |
+| Esc | Cancel, or stop it talking |
+
+It needs Microphone and Accessibility permission. Input Monitoring isn't needed.
+The app isn't signed with an Apple developer certificate, so macOS
+asks for Accessibility again after each new build.
+
+### Updates
+
+After the first install, `./build.sh` is enough: the installed app notices the new build
+within a minute and offers **Update** on Home, in Settings and in the menu bar. Turn
+Accessibility on again after each update, because macOS ties it to the exact build.
+
+### Smarter AI (optional)
+
+Settings > Ask and Edit picks the AI:
+
+- **Built-in**: Apple's on-device model. Free, private, no limits, basic.
+- **Groq**: free with your own Groq key, up to a daily limit. When the limit runs out or
+  the Mac is offline, the built-in AI answers instead.
+- **Claude**: your own Claude API key, billed by Anthropic. Can search the web.
+
+With Groq or Claude, your questions, edit instructions and selected text are sent to that
+company. Dictation always runs on the Mac. Keys are kept in the macOS Keychain.
+
+Data is stored in `~/Library/Application Support/VoiceFlow`.
