@@ -93,9 +93,14 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
             }
     }
 
+    /// Voices the person recorded of themselves. Empty until macOS lets this app use them.
+    static func personalVoices() -> [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { $0.voiceTraits.contains(.isPersonalVoice) }
+    }
+
     static func pick(_ id: String, for locale: Locale) -> AVSpeechSynthesisVoice? {
         let all = voices(for: locale)
-        return all.first { $0.identifier == id } ?? automatic(all, locale)
+        return (personalVoices() + all).first { $0.identifier == id } ?? automatic(all, locale)
     }
 
     /// The best downloaded voice, or the Mac's usual one when only basic voices are installed.
@@ -105,6 +110,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     static func label(_ v: AVSpeechSynthesisVoice) -> String {
+        if v.voiceTraits.contains(.isPersonalVoice) { return "\(v.name) (your voice)" }
         let place = Locale.current.localizedString(forRegionCode: String(v.language.suffix(2))) ?? v.language
         let base = v.name.components(separatedBy: " (")[0]
         return "\(base), \(place)" + (v.quality == .premium ? " (premium)" : v.quality == .enhanced ? " (enhanced)" : "")

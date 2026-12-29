@@ -42,6 +42,10 @@ After the first install, `./build.sh` is enough: the installed app notices the n
 within a minute and offers **Update** on Home, in Settings and in the menu bar. Turn
 Accessibility on again after each update, because macOS ties it to the exact build.
 
+### Your own voice
+
+Spoken answers can use Apple's Personal Voice: Settings > Voice answers > Use my Personal Voice.
+
 ### Smarter AI (optional)
 
 Settings > Ask and Edit picks the AI:

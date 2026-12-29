@@ -256,11 +256,17 @@ struct SettingsPage: View {
                     row("Voice", "For more natural voices, download them in System Settings > Accessibility") {
                         HStack(spacing: 8) {
                             Button("Play") { c.previewVoice() }
-                            menu($store.settings.voiceID) {
+                            menu(voiceChoice) {
                                 Text("Best available").tag("")
+                                ForEach(Speaker.personalVoices(), id: \.identifier) { Text(Speaker.label($0)).tag($0.identifier) }
                                 ForEach(Speaker.voices(for: c.locale), id: \.identifier) { Text(Speaker.label($0)).tag($0.identifier) }
                             }
                         }.fixedSize()
+                    }
+                    if Speaker.personalVoices().isEmpty {
+                        row("Personal Voice", c.personalVoiceProblem ?? "Answer in the voice you made in System Settings") {
+                            Button("Use my Personal Voice") { c.usePersonalVoice() }
+                        }
                     }
                 }
             }
@@ -294,6 +300,14 @@ struct SettingsPage: View {
         .confirmationDialog("Delete all saved dictations?", isPresented: $confirmClear) {
             Button("Delete all", role: .destructive) { store.history = [] }
         } message: { Text("This can't be undone.") }
+    }
+
+    /// Shows "Best available" when the saved voice isn't installed any more.
+    private var voiceChoice: Binding<String> {
+        Binding(get: {
+            let id = store.settings.voiceID
+            return (Speaker.personalVoices() + Speaker.voices(for: c.locale)).contains { $0.identifier == id } ? id : ""
+        }, set: { store.settings.voiceID = $0 })
     }
 
     private var languageNote: String {

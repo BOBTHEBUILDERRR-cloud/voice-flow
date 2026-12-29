@@ -127,6 +127,7 @@ struct Settings: Codable, Equatable {
     var claudeModel = ClaudeModel.opus
     var speakAnswers = true
     var voiceID = ""               // empty = best one installed
+    var usePersonalVoice = false   // ask macOS for it again if an update resets the permission
     var provider: AIProvider?      // nil until the person picks one
     var tones: [String: Tone] = [
         AppCategory.personal.rawValue: .casual,

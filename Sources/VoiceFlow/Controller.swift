@@ -12,6 +12,7 @@ final class Controller: ObservableObject {
 
     @Published var phase = Phase.idle
     @Published var section = Section.home
+    @Published var personalVoiceProblem: String?
     var openWindow: () -> Void = {}
     @Published var isLocked = false
     @Published var mode = Mode.dictate
@@ -78,6 +79,7 @@ final class Controller: ObservableObject {
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshPermissions() }
         }
+        if store.settings.usePersonalVoice { usePersonalVoice(select: false) }
         updater.check()
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.updater.check() }
@@ -299,6 +301,30 @@ final class Controller: ObservableObject {
                       context: accessibilityAllowed ? Inserter.visibleSelection() : nil,
                       aloud: store.settings.speakAnswers)
         if !store.settings.speakAnswers { answers.show() }
+    }
+
+    /// Asks macOS for the person's own recorded voice and switches to it.
+    func usePersonalVoice(select: Bool = true) {
+        Task {
+            let status = await withCheckedContinuation { (c: CheckedContinuation<AVSpeechSynthesizer.PersonalVoiceAuthorizationStatus, Never>) in
+                AVSpeechSynthesizer.requestPersonalVoiceAuthorization { c.resume(returning: $0) }
+            }
+            switch status {
+            case .authorized:
+                // The list can take a moment to include it after permission is given.
+                for _ in 0..<10 where Speaker.personalVoices().isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
+                if let mine = Speaker.personalVoices().first {
+                    personalVoiceProblem = nil
+                    store.settings.usePersonalVoice = true
+                    if select { store.settings.voiceID = mine.identifier; previewVoice() }
+                } else {
+                    personalVoiceProblem = "No finished Personal Voice on this Mac. If you made it on your iPhone, turn on sharing across devices there. New voices also take a while to finish."
+                }
+            case .unsupported: personalVoiceProblem = "This Mac doesn't support Personal Voice."
+            default: personalVoiceProblem = "macOS is blocking it. In System Settings > Accessibility > Personal Voice, allow apps to request it and turn on Voice Flow."
+            }
+            objectWillChange.send()
+        }
     }
 
     func previewVoice() {

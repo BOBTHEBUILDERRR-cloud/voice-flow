@@ -269,6 +269,9 @@ enum Checks {
         await a.waitUntilDone()
         expect(said.count, 0, "voice: typed questions stay silent")
 
+        expect(Speaker.pick("a voice that was deleted", for: Locale(identifier: "en_US")) != nil, true, "voice: missing voice falls back")
+        print("personal voice permission for this check: \(AVSpeechSynthesizer.personalVoiceAuthorizationStatus.rawValue)")
+
         // Makes real speech into memory, so nothing plays.
         guard let v = Speaker.pick("", for: Locale(identifier: "en_US")) else { failures += 1; print("FAIL no voice"); return }
         print("voice on this Mac: \(Speaker.label(v)), \(Speaker.voices(for: Locale(identifier: "en_US")).count) to choose from")
