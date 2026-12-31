@@ -20,10 +20,20 @@ jobs:
             tail -15 build.log | tr '\n' '|' | sed 's/^/::error::/'
             exit 1
           }
+      - run: .build/debug/VoiceFlow --check update
+      - if: github.ref_type != 'tag'
+        run: |
+          ./build.sh
+          ditto -c -k --keepParent "dist/Voice Flow.app" Voice-Flow-Mac.zip
+      # Releases are signed on the owner's Mac by release.sh, so macOS keeps their permissions after an update.
       - if: github.ref_type == 'tag'
-        run: /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${GITHUB_REF_NAME#mac-v}" support/Info.plist
-      - run: ./build.sh
-      - run: ditto -c -k --keepParent "dist/Voice Flow.app" Voice-Flow-Mac.zip
+        run: |
+          git fetch --depth 1 origin mac-signed
+          git show FETCH_HEAD:Voice-Flow-Mac.zip > Voice-Flow-Mac.zip
+          git log -1 --format=%s FETCH_HEAD | grep -F "$GITHUB_SHA"
+          ditto -x -k Voice-Flow-Mac.zip signed
+          codesign --verify --strict -R='identifier "local.voiceflow.app" and certificate leaf = H"510C7F47152026C16F4185A59A9E962751F80C25"' "signed/Voice Flow.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "signed/Voice Flow.app/Contents/Info.plist")" = "${GITHUB_REF_NAME#mac-v}"
       - uses: actions/upload-artifact@v7
         with:
           name: Voice-Flow-Mac

@@ -200,7 +200,7 @@ struct UpdateBanner: View {
                 Image(systemName: "arrow.down.circle.fill").font(.system(size: 17)).foregroundStyle(Theme.accent).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("A new version is ready").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink)
-                    Text("Voice Flow will close and reopen. You'll need to turn Accessibility on again.").font(.system(size: 12)).foregroundStyle(Theme.soft)
+                    Text(updater.canKeepPermissions ? "Voice Flow will close and reopen. It takes a few seconds." : "Voice Flow will close and reopen. Turn Accessibility on once more, and it stays on from then on.").font(.system(size: 12)).foregroundStyle(Theme.soft)
                 }
                 Spacer(minLength: 8)
                 Button("Update") { c.installUpdate() }.buttonStyle(FilledButton())
@@ -213,10 +213,17 @@ struct UpdateRow: View {
     let c: Controller
     @ObservedObject var updater: Updater
     @LocalState private var checked = false
+    @LocalState private var looking = false
+
+    private func look() {
+        looking = true
+        Task { await updater.look(asked: true); looking = false; checked = true }
+    }
 
     private var note: String {
         switch updater.state {
-        case .upToDate: checked ? "You have the latest version" : Updater.describe(updater.currentBuild)
+        case .upToDate: (checked ? "You have the latest version. " : "") + "Version \(updater.version). \(Updater.describe(updater.currentBuild))"
+        case .downloading: "Downloading the new version"
         case .available(let b): "New version ready. \(Updater.describe(b))"
         case .installing: "Updating"
         case .failed(let why): why
@@ -232,11 +239,11 @@ struct UpdateRow: View {
             Spacer(minLength: 20)
             switch updater.state {
             case .available: Button("Update and restart") { c.installUpdate() }.buttonStyle(FilledButton())
-            case .installing: ProgressView().controlSize(.small)
+            case .installing, .downloading: ProgressView().controlSize(.small)
             case .failed:
-                Button("Show in Finder") { updater.showInFinder() }
-                Button("Try again") { updater.check(again: true) }
-            case .upToDate: Button("Check now") { updater.check(again: true); checked = true }
+                Button("Open website") { NSWorkspace.shared.open(URL(string: "https://bobthebuilderrr-cloud.github.io/voice-flow/")!) }
+                Button("Try again") { look() }
+            case .upToDate: Button(looking ? "Checking…" : "Check now") { look() }.disabled(looking)
             }
         }
     }

@@ -122,6 +122,7 @@ struct Settings: Codable, Equatable {
     var sounds = true
     var muteWhileDictating = false
     var showIdlePill = true
+    var autoUpdate = true          // install new versions while the Mac is idle
     var livePreview = true
     var retention = Retention.forever
     var claudeModel = ClaudeModel.opus

@@ -7,6 +7,8 @@ if CommandLine.arguments.contains("--check") {
 }
 #endif
 
+if CommandLine.arguments.contains(APIKey.receive) { exit(APIKey.receiveKeys()) }
+
 MainActor.assumeIsolated {
     let delegate = AppDelegate()
     let app = NSApplication.shared

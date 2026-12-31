@@ -224,11 +224,13 @@ extension URLSession {
 @MainActor
 final class APIKey: ObservableObject {
     @Published private(set) var value: String?
+    private let name: String
     private let persistent: Bool
     private let query: [String: Any]
 
     init(_ name: String, persistent: Bool) {
         query = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "Voice Flow", kSecAttrAccount as String: name]
+        self.name = name
         self.persistent = persistent
         guard persistent else { return }
         var out: CFTypeRef?
@@ -248,5 +250,39 @@ final class APIKey: ObservableObject {
     func remove() {
         if persistent { SecItemDelete(query as CFDictionary) }
         value = nil
+    }
+
+    // The Keychain only lets the exact build that saved a key read it without asking for a password.
+    // So when updating, this version takes its keys out and the new one saves them again.
+
+    nonisolated static let receive = "--receive-keys"
+
+    static func handOver(_ keys: [APIKey], to app: URL) {
+        let kept = keys.filter { $0.persistent && $0.value != nil }
+        guard !kept.isEmpty, let data = try? JSONEncoder().encode(Dictionary(uniqueKeysWithValues: kept.map { ($0.name, $0.value!) })) else { return }
+        for k in kept { SecItemDelete(k.query as CFDictionary) }
+        let p = Process(), pipe = Pipe()
+        p.executableURL = app.appendingPathComponent("Contents/MacOS/VoiceFlow")
+        p.arguments = [receive]
+        p.standardInput = pipe
+        let ended = DispatchSemaphore(value: 0)
+        p.terminationHandler = { _ in ended.signal() }
+        var saved = false
+        if (try? p.run()) != nil {
+            try? pipe.fileHandleForWriting.write(contentsOf: data)
+            try? pipe.fileHandleForWriting.close()
+            if ended.wait(timeout: .now() + 10) == .success { saved = p.terminationStatus == 0 } else { p.terminate() }
+        }
+        if !saved { for k in kept { try? k.save(k.value!) } }       // never lose a key
+    }
+
+    /// The new version's side. Returns the exit code.
+    nonisolated static func receiveKeys() -> Int32 {
+        guard let keys = try? JSONDecoder().decode([String: String].self, from: FileHandle.standardInput.readDataToEndOfFile()) else { return 1 }
+        for (name, value) in keys {
+            let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "Voice Flow", kSecAttrAccount as String: name, kSecValueData as String: Data(value.utf8)]
+            guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { return 1 }
+        }
+        return 0
     }
 }

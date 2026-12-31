@@ -1,9 +1,10 @@
 #if DEBUG
 import AppKit
 import AVFoundation
+import CryptoKit
 import SwiftUI
 
-/// Run with ./check.sh. Usage: --check rules | update | voice | natural | groq | claude | ai | speech <audio file> | shots <folder>
+/// Run with ./check.sh. Usage: --check rules | update | web | voice | natural | groq | claude | ai | speech <audio file> | shots <folder>
 @MainActor
 enum Checks {
     static var failures = 0
@@ -18,6 +19,7 @@ enum Checks {
         let rest = Array(args.drop { $0 != "--check" }.dropFirst())
         switch rest.first {
         case "update": await update()
+        case "web": await web()
         case "voice": await voice()
         case "natural": await natural()
         case "groq": await groq()
@@ -84,11 +86,34 @@ enum Checks {
         expect(m.handle(.escape, at: 0).swallow, false, "escape passes through when idle")
     }
 
+    /// Updates a throwaway copy to the version that's really published. Needs the signing key and the internet.
+    static func web() async {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vf-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = dir.appendingPathComponent("Voice Flow.app"), staged = dir.appendingPathComponent("Update/Voice Flow.app")
+        try? FileManager.default.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+        try? FileManager.default.copyItem(atPath: "/usr/bin/true", toPath: app.appendingPathComponent("Contents/MacOS/VoiceFlow").path)
+        let info: NSDictionary = ["CFBundleIdentifier": "local.voiceflow.app", "CFBundleVersion": "20260101.0000", "CFBundleExecutable": "VoiceFlow", "CFBundlePackageType": "APPL"]
+        info.write(to: app.appendingPathComponent("Contents/Info.plist"), atomically: true)
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        p.arguments = ["--force", "--sign"] + (ProcessInfo.processInfo.environment["SIGN_WITH"]?.components(separatedBy: "|") ?? ["-"]) + [app.path]
+        try? p.run()
+        p.waitUntilExit()
+        let u = Updater(staged: staged, installed: app)
+        await u.look(asked: true)
+        print(u.state)
+        expect(u.hasUpdate, true, "web: found and downloaded")
+        expect(u.install(), true, "web: installed")
+        expect(u.keepsPermissions, true, "web: permissions are kept")
+        print("now version \(u.version), build \(u.currentBuild)")
+    }
+
     /// Uses throwaway apps in a temporary folder; the real one is never touched.
     static func update() async {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vf-\(UUID())")
         defer { try? FileManager.default.removeItem(at: dir) }
-        func make(_ name: String, _ build: String, id: String = "local.voiceflow.updatecheck") -> URL {
+        func make(_ name: String, _ build: String, id: String = "local.voiceflow.updatecheck", key: [String] = ["-"]) -> URL {
             let app = dir.appendingPathComponent(name + "/Sample App.app")
             try? FileManager.default.removeItem(at: app)
             let bin = app.appendingPathComponent("Contents/MacOS")
@@ -100,7 +125,7 @@ enum Checks {
             info.write(to: app.appendingPathComponent("Contents/Info.plist"), atomically: true)
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
-            p.arguments = ["--force", "--sign", "-", app.path]
+            p.arguments = ["--force", "--sign"] + key + [app.path]
             p.standardError = FileHandle.nullDevice
             try? p.run()
             p.waitUntilExit()
@@ -128,12 +153,53 @@ enum Checks {
         running.executableURL = URL(fileURLWithPath: "/bin/sleep")
         running.arguments = ["1"]
         try? running.run()
-        try? Updater.reopen(old, id: "local.voiceflow.updatecheck", after: running.processIdentifier)
+        try? Updater.reopen(old, id: "local.voiceflow.updatecheck", after: running.processIdentifier, reset: false)
         let marker = dir.appendingPathComponent("opened-20261230.1000").path
         try? await Task.sleep(for: .milliseconds(500))
         expect(FileManager.default.fileExists(atPath: marker), false, "update: waits for the old version to quit")
         for _ in 0..<50 where !FileManager.default.fileExists(atPath: marker) { try? await Task.sleep(for: .milliseconds(200)) }
         expect(FileManager.default.fileExists(atPath: marker), true, "update: opens the new version")
+
+        // Downloads
+        func zip(_ app: URL) -> URL {
+            let z = dir.appendingPathComponent("\(UUID()).zip")
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            p.arguments = ["-c", "-k", "--keepParent", app.path, z.path]
+            try? p.run()
+            p.waitUntilExit()
+            return z
+        }
+        let packed = zip(make("web", "20270102.0000")), waiting = dir.appendingPathComponent("waiting/Sample App.app")
+        let sum = SHA256.hash(data: (try? Data(contentsOf: packed)) ?? Data()).map { String(format: "%02x", $0) }.joined()
+        var release = Release(version: "9", build: "20270102.0000", url: URL(string: Release.home + "x.zip")!, sha256: String(repeating: "0", count: 64))
+        try? await Updater.stage(packed, release, at: waiting)
+        expect(Updater.info(waiting)?.build ?? "none", "none", "download: a changed file is refused")
+        release.sha256 = sum
+        release.build = "20270103.0000"
+        try? await Updater.stage(packed, release, at: waiting)
+        expect(Updater.info(waiting)?.build ?? "none", "none", "download: the wrong version is refused")
+        release.build = "20270102.0000"
+        do { try await Updater.stage(packed, release, at: waiting) } catch { print(error) }
+        expect(updater(waiting).hasUpdate, true, "download: ready to install")
+        let list = #"{"mac":{"version":"1","build":"2","url":"URL","sha256":"00"},"windows":{"version":"1"}}"#
+        func read(_ url: String) -> Release? { try? Release.read(Data(list.replacingOccurrences(of: "URL", with: url).utf8)) }
+        expect(read(Release.home + "mac-v1/a.zip")?.build ?? "none", "2", "download: reads the list")
+        expect(read("https://example.com/a.zip") == nil, true, "download: only from the project's releases")
+
+        // Signed with a key: needs the signing key, so only on the Mac that publishes.
+        guard let key = ProcessInfo.processInfo.environment["SIGN_WITH"]?.components(separatedBy: "|") else { return print("skip  signed updates, no key here") }
+        let signed = make("signed", "20270101.0000", key: key)
+        expect(Updater.signer(of: old) == nil, true, "signed: an unsigned build has no signer")
+        expect(Updater.signer(of: signed) != nil, true, "signed: signer found")
+        let fake = Updater(staged: make("fake", "20270102.0000"), installed: signed)
+        fake.check()
+        expect(fake.install(), false, "signed: a build by somebody else is refused")
+        let real = Updater(staged: make("real", "20270103.0000", key: key), installed: signed)
+        real.check()
+        expect(real.install(), true, "signed: the next version installs")
+        expect(real.keepsPermissions, true, "signed: permissions are kept")
+        expect(Updater.info(signed)?.build ?? "", "20270103.0000", "signed: next version in place")
     }
 
     static func storage() {

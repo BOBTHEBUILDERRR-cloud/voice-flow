@@ -33,14 +33,17 @@ file was never committed.
 | Esc | Cancel, or stop it talking |
 
 It needs Microphone and Accessibility permission. Input Monitoring isn't needed.
-The app isn't signed with an Apple developer certificate, so macOS
-asks for Accessibility again after each new build.
+The app isn't signed with an Apple developer certificate, so macOS warns you the first time you
+open it. After that, updates keep the permissions you gave it.
 
 ### Updates
 
-After the first install, `./build.sh` is enough: the installed app notices the new build
-within a minute and offers **Update** on Home, in Settings and in the menu bar. Turn
-Accessibility on again after each update, because macOS ties it to the exact build.
+Voice Flow looks for new versions by itself and installs them while you're away from your Mac.
+Turn that off in Settings > App, and it shows an **Update** button instead.
+
+`./build.sh` leaves a build where the installed app finds it, too. To keep permissions between your own
+builds, make a signing key once: `zsh -c 'source support/signing.sh; make_key'`. It stays on your Mac.
+`./release.sh 1.2.0` publishes a version.
 
 ### The natural voice
 

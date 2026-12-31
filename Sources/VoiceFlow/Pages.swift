@@ -282,6 +282,7 @@ struct SettingsPage: View {
             }
             group("App") {
                 UpdateRow(c: c, updater: c.updater)
+                row("Update automatically", "Installs new versions while you're away from your Mac") { toggle($store.settings.autoUpdate) }
                 row("Open at login", nil) { toggle(Binding(get: { c.launchesAtLogin }, set: { c.launchesAtLogin = $0 })) }
                 row("Keep history", "Older dictations are deleted. Your stats stay") {
                     menu($store.settings.retention) { ForEach(Retention.allCases) { Text($0.label).tag($0) } }

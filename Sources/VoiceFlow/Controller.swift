@@ -57,10 +57,23 @@ final class Controller: ObservableObject {
         hotkeys = HotkeyListener { [weak self] in self?.perform($0) }
     }
 
-    func installUpdate() {
+    func installUpdate(quietly: Bool = false) {
         guard phase != .listening, phase != .thinking else { return }     // never cut off a dictation
         store.flush()
-        updater.installAndRestart()
+        updater.installAndRestart(quietly: quietly, keys: [claudeKey, groqKey])
+    }
+
+    /// Set by the app: whether its window is open.
+    var windowIsOpen: () -> Bool = { false }
+
+    /// Installs a waiting update once nobody has touched the Mac for two minutes and Voice Flow isn't in use.
+    private func updateIfIdle() {
+        updater.check()
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+        // An unsigned version would lose its permissions, so that update waits for a click.
+        guard store.settings.autoUpdate, updater.hasUpdate, updater.canKeepPermissions, idle > 120,
+              phase == .idle, !assistant.aloud, !assistant.speaking, !assistant.busy, !windowIsOpen(), !answers.isOpen else { return }
+        installUpdate(quietly: true)
     }
 
     /// Someone who added a Claude key before there was a choice keeps using it.
@@ -95,9 +108,14 @@ final class Controller: ObservableObject {
             MainActor.assumeIsolated { self?.refreshPermissions() }
         }
         if store.settings.usePersonalVoice { usePersonalVoice(select: false) }
+        updater.forgetUnsignedVersions()
         updater.check()
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.updater.check() }
+            MainActor.assumeIsolated { self?.updateIfIdle() }
+        }
+        Task { try? await Task.sleep(for: .seconds(10)); await updater.look() }
+        Timer.scheduledTimer(withTimeInterval: 4 * 3600, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { _ = Task { await self?.updater.look() } }
         }
         Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.store.pruneHistory() }

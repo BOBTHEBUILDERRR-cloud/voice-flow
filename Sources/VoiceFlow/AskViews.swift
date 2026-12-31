@@ -161,6 +161,8 @@ final class AnswerWindow {
     static let size = CGSize(width: 440, height: 360)
     private let panel: NSPanel
 
+    var isOpen: Bool { panel.isVisible }
+
     init(_ c: Controller) {
         panel = KeyPanel(contentRect: CGRect(origin: .zero, size: Self.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating

@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.mainMenu = Self.mainMenu()
         controller.openWindow = { [weak self] in self?.showWindow() }
+        controller.windowIsOpen = { [weak self] in self?.window?.isVisible == true || self?.window?.isMiniaturized == true }
         controller.launch()
         pill = PillWindow(controller)
 
@@ -27,10 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                                           accessibilityDescription: p == .listening ? "Voice Flow, listening" : "Voice Flow")
         }
 
-        // Stay out of the way when opened at login, unless something still needs setting up.
+        // Stay out of the way when opened at login or by an automatic update, unless something still needs setting up.
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        if !atLogin || !controller.micAllowed || !controller.accessibilityAllowed { showWindow() }
+        let quiet = atLogin || CommandLine.arguments.contains("--quiet")
+        if !quiet || !controller.micAllowed || !controller.accessibilityAllowed { showWindow() }
     }
 
     func applicationWillTerminate(_ n: Notification) {
