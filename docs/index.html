@@ -3,61 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voice Flow for Windows</title>
-<meta name="description" content="Hold a key, talk, and your words land wherever you're typing. Free, and your voice stays on your PC.">
+<title>Voice Flow for Mac and Windows</title>
+<meta name="description" content="Hold a key, talk, and clean text lands wherever you're typing. Free, and your voice stays on your computer.">
 <link rel="icon" href="icon.png">
-<style>
-:root { color-scheme: light dark; --back: light-dark(#F4F6F7, #14181B); --card: light-dark(#FFF, #1D2327); --line: light-dark(#DCE2E5, #2C3439);
-  --ink: light-dark(#172126, #EDF2F4); --soft: light-dark(#5B6970, #9BA9B0); --accent: light-dark(#0B7A75, #3CC9BC); --on: light-dark(#FFF, #08201E); }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--back); color: var(--ink); font: 17px/1.6 "Segoe UI", system-ui, sans-serif; }
-main { max-width: 680px; margin: 0 auto; padding: 72px 24px 56px; }
-header img { width: 84px; display: block; margin-left: -8px; }
-h1 { font-size: clamp(34px, 7vw, 52px); line-height: 1.1; letter-spacing: -.02em; margin: 16px 0; text-wrap: balance; }
-h2 { font-size: 22px; margin: 56px 0 12px; }
-p { margin: 0 0 16px; }
-.lead { font-size: 20px; color: var(--soft); max-width: 32em; }
-.get { display: inline-block; margin-top: 12px; padding: 14px 26px; border-radius: 10px; background: var(--accent); color: var(--on); font-weight: 600; text-decoration: none; }
-.get:hover { filter: brightness(1.08); }
-a { color: var(--accent); }
-a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.small { font-size: 15px; color: var(--soft); margin-top: 12px; }
-ol { padding-left: 1.3em; } li { margin-bottom: 12px; }
-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-td { padding: 12px 16px; border-top: 1px solid var(--line); } tr:first-child td { border-top: 0; }
-td:first-child { width: 45%; }
-kbd { font: inherit; font-weight: 600; }
-footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; color: var(--soft); }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <header>
-    <img src="icon.png" alt="">
-    <h1>Hold a key, talk, let go.</h1>
-    <p class="lead">Voice Flow types what you say into whatever app you're using. It's free, and your voice never leaves your PC.</p>
-    <a class="get" href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/releases/download/windows-v0.2.0/Voice-Flow-Windows.zip">Download for Windows</a>
-    <p class="small">Version 0.2, an early test version. Windows 10 or 11, 64-bit.</p>
-  </header>
+<nav class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 30 24" aria-hidden="true"><g fill="currentColor"><rect x="0" y="6.6" width="4" height="10.8" rx="2"/><rect x="6.5" y="0" width="4" height="24" rx="2"/><rect x="13" y="3.6" width="4" height="16.8" rx="2"/><rect x="19.5" y="7.8" width="4" height="8.4" rx="2"/><rect x="26" y="10" width="4" height="4" rx="2"/></g></svg>Voice Flow</a>
+  <div><a href="#features">Features</a><a href="#setup">Setup</a><a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow">GitHub</a></div>
+</nav>
 
-  <h2>Set it up</h2>
-  <ol>
-    <li>Right-click the downloaded zip, choose <b>Extract All</b>, and open <b>Voice Flow.exe</b> from the new folder.</li>
-    <li>Windows may warn you that it doesn't recognise the app, because it isn't signed with a paid certificate. Choose <b>More info</b>, then <b>Run anyway</b>. The code is <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/tree/windows/windows">public</a> if you want to check it first.</li>
-    <li>The first time, it downloads its speech model (574 MB). After that, dictation works offline.</li>
-  </ol>
-  <p class="small">If it says it can't load a library, install <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft's Visual C++ runtime</a> and open it again.</p>
+<main id="top">
+<header class="wrap hero">
+  <h1>Talk.<br>It types.</h1>
+  <div>
+    <p class="lead">Hold a key, say it however it comes out, and let go. Clean text lands in whatever app you're using.</p>
+    <div class="gets">
+      <a class="get" data-os="mac" href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/releases/download/mac-v1.1.0/Voice-Flow-Mac.zip">Download for Mac</a>
+      <a class="get" data-os="windows" href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/releases/download/windows-v0.2.0/Voice-Flow-Windows.zip">Download for Windows</a>
+    </div>
+    <p class="small">Free, with no account. Your voice never leaves your computer.</p>
+  </div>
+</header>
 
-  <h2>Use it</h2>
+<section class="wrap demo" aria-label="Interactive demo">
+  <div class="modes" role="group" aria-label="What to try">
+    <button data-mode="dictate" aria-pressed="true">Dictate</button><button data-mode="edit" aria-pressed="false">Edit</button><button data-mode="ask" aria-pressed="false">Ask</button>
+  </div>
+  <div class="stage" data-mode="dictate">
+    <div class="window">
+      <div class="bar"><i></i><i></i><i></i><span id="app">Mail</span></div>
+      <div class="page"><span id="text"></span><span class="caret"></span></div>
+      <div class="answer" id="answer" hidden></div>
+    </div>
+    <div class="pill" id="pill" data-state="idle">
+      <p id="heard"></p>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+      <span id="status"></span>
+    </div>
+  </div>
+  <div class="press">
+    <button class="key" id="key"><b id="keyname">Right Option</b></button>
+    <p><strong id="hint">Press and hold this key.</strong><br><span class="small">It's a simulation, so your microphone stays off.</span></p>
+  </div>
+  <p class="sr" id="live" aria-live="polite"></p>
+</section>
+
+<section class="wrap" id="features">
+  <h2>You ramble. It doesn't.</h2>
+  <p class="lead">Fillers, repeats and changes of mind come out before anything is pasted.</p>
+  <div class="fixes">
+    <p class="fix"><del>Um, so </del>I think we should <del>we should </del>leave <del>at six, no wait, </del>at seven.</p>
+    <p class="fix"><del>Uh </del>Can you send it to <del>John, actually, send it to </del>Sarah?</p>
+    <p class="fix">The party is <del>like, </del>on Saturday<del>, you know</del>.</p>
+  </div>
+</section>
+
+<section class="wrap two">
+  <div>
+    <h2>It knows where you're typing</h2>
+    <p>A text to a friend shouldn't read like an email to your teacher. Pick a style for each kind of app, and Voice Flow switches by itself.</p>
+    <div class="modes tones" role="group" aria-label="Writing style">
+      <button data-tone="0" aria-pressed="false">Formal</button><button data-tone="1" aria-pressed="true">Casual</button><button data-tone="2" aria-pressed="false">Very casual</button>
+    </div>
+  </div>
+  <div class="chat"><p class="them">are we still on for tonight?</p><p class="me" id="tone">Sounds good, see you there</p></div>
+</section>
+
+<section class="wrap">
+  <h2>Teach it your words</h2>
+  <div class="cards">
+    <article class="wide swap">
+      <h3>Dictionary</h3>
+      <p>Names and jargon, always spelled your way.</p>
+      <p class="line"><span class="old">Eva</span><span class="arrow">→</span><span class="new">Aoife</span></p>
+    </article>
+    <article class="swap">
+      <h3>Snippets</h3>
+      <p>Say a few words and get the whole thing.</p>
+      <p class="line"><span class="old">“my address”</span><span class="arrow">→</span><span class="new">12 Example Street, Springfield</span></p>
+    </article>
+    <article>
+      <h3>History and stats</h3>
+      <p>Search everything you've dictated, and see your speed, your streak and the time you've saved.</p>
+      <div class="chart" aria-hidden="true"><i style="--h:30%"></i><i style="--h:52%"></i><i style="--h:41%"></i><i style="--h:70%"></i><i style="--h:58%"></i><i style="--h:84%"></i><i style="--h:100%"></i></div>
+    </article>
+    <article class="wide">
+      <h3>Private by default</h3>
+      <p>Speech is turned into text on your own computer, so it works offline after setup. Edit and Ask can use an online AI if you add your own key. Then your question and the text you selected go to that company, and nothing else does.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>What each version does</h2>
   <table>
-    <tr><td>Hold <kbd>Right Ctrl</kbd></td><td>Talk, then let go to paste</td></tr>
-    <tr><td>Double-tap <kbd>Right Ctrl</kbd></td><td>Hands-free. Tap again to finish</td></tr>
-    <tr><td><kbd>Esc</kbd></td><td>Cancel</td></tr>
+    <thead><tr><th>Feature</th><th>Mac</th><th>Windows</th></tr></thead>
+    <tbody id="compare">
+    <tr><td>Dictate into any app</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Hands-free mode</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Choose your own keys</td><td>3 choices</td><td>Almost any pair</td></tr>
+    <tr><td>Clean-up, styles, dictionary, snippets</td><td>Yes</td><td>Coming soon</td></tr>
+    <tr><td>History and stats</td><td>Yes</td><td>Coming soon</td></tr>
+    <tr><td>Edit selected text by voice</td><td>Yes</td><td>Coming soon</td></tr>
+    <tr><td>Ask, with spoken answers</td><td>Yes</td><td>Coming soon</td></tr>
+    </tbody>
   </table>
-  <p class="small">Want different keys? Open <b>Settings</b> in the app and pick a modifier and an action key, such as Ctrl + Space.</p>
-  <p class="small">It can't type into apps that are running as administrator.</p>
+</section>
 
-  <footer>Voice Flow started as a <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow">Mac app</a>. Found a problem? <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/issues">Report it here</a>.</footer>
+<section class="wrap" id="setup">
+  <h2>Set it up</h2>
+  <div class="modes" role="group" aria-label="Your computer">
+    <button data-setup="mac" aria-pressed="true">Mac</button><button data-setup="windows" aria-pressed="false">Windows</button>
+  </div>
+  <div data-panel="mac">
+    <p class="small">Needs Apple silicon (M1 or newer) and macOS 26 or later.</p>
+    <ol>
+      <li>Open the zip, drag <b>Voice Flow</b> into Applications, and open it.</li>
+      <li>Your Mac blocks it the first time, because it isn't signed with a paid Apple certificate. In <b>System Settings &gt; Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>.</li>
+      <li>Allow <b>Microphone</b> and <b>Accessibility</b>, so it can hear you and paste.</li>
+    </ol>
+    <p class="small">Hold Right Option to talk. Add Control to edit or Shift to ask. Clean-up and the built-in assistant need Apple Intelligence. The answering voice is a 530 MB download in the background.</p>
+  </div>
+  <div data-panel="windows" hidden>
+    <p class="small">An early test version for 64-bit Windows 10 or 11.</p>
+    <ol>
+      <li>Right-click the zip, choose <b>Extract All</b>, and open <b>Voice Flow.exe</b> from the new folder.</li>
+      <li>Windows may not recognise it, because it isn't signed with a paid certificate. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Wait for the speech model to download (574 MB, once).</li>
+    </ol>
+    <p class="small">Hold Right Ctrl to talk, or pick other keys in Settings. If it can't load a library, install <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft's Visual C++ runtime</a>. It can't type into apps running as administrator.</p>
+  </div>
+</section>
 </main>
+
+<footer class="wrap"><p>The code is public on <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow">GitHub</a>. Found a problem? <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/issues">Report it</a>.</p></footer>
+<script src="site.js"></script>
 </body>
 </html>
