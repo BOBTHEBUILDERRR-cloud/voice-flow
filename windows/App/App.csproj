@@ -1,17 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>VoiceFlow</RootNamespace>
     <AssemblyName>Voice Flow</AssemblyName>
+    <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <Version>0.3.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Only the tray icon comes from Windows Forms, so its names stay out of the way. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Resource Include="Assets/*.ttf;Assets/*.png;Assets/*.ico" />
+    <Content Include="Assets/OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="Font licence.txt" />
     <ProjectReference Include="../Core/Core.csproj" />
     <PackageReference Include="NAudio" Version="3.4.0" />
     <PackageReference Include="Whisper.net.Runtime" Version="1.9.6" />

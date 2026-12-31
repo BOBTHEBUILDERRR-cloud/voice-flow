@@ -21,6 +21,15 @@ public sealed record Hotkey(Modifier Modifier = Modifier.RightCtrl, int Key = 0)
         _ => [0x5B, 0x5C],
     };
 
+    static readonly int[] Ctrls = [0xA2, 0xA3], Alts = [0xA4, 0xA5], Shifts = [0xA0, 0xA1];
+    bool IsShift => Modifier is Modifier.Shift or Modifier.RightShift;
+    bool IsAlt => Modifier is Modifier.Alt or Modifier.RightAlt;
+    /// <summary>Also holding one of these asks a question or edits the selection.</summary>
+    public int[] AskKeys => IsShift ? Ctrls : Shifts;
+    public int[] EditKeys => IsAlt ? Ctrls : Alts;
+    public string AskLabel => IsShift ? "Ctrl" : "Shift";
+    public string EditLabel => IsAlt ? "Ctrl" : "Alt";
+
     /// <summary>Letting go of Alt or Windows on its own opens a menu, unless another key was seen in between.</summary>
     public bool OpensMenu => Modifier is Modifier.Alt or Modifier.RightAlt or Modifier.Win;
 
@@ -66,7 +75,10 @@ public sealed class HotkeyInput(Func<int, bool> isDown)
     double lastDown;
 
     public Hotkey Hotkey { get => hotkey; set { hotkey = value; held = false; machine.Reset(); } }
+    /// <summary>What the current or last press was for.</summary>
+    public Mode Mode { get; private set; }
     public void Reset() => machine.Reset();
+    public void ForceLock() { machine.ForceLock(); Mode = Mode.Dictate; }
     public HotkeyAction TapTimeout(double at) => machine.Handle(KeyEvent.TapTimeout, at).Action;
 
     /// <summary>Swallow means other apps should never see this key press.</summary>
@@ -91,7 +103,9 @@ public sealed class HotkeyInput(Func<int, bool> isDown)
             {
                 held = true;
                 released = false;
-                return (machine.Handle(KeyEvent.Down, at).Action, combo);
+                var action = machine.Handle(KeyEvent.Down, at).Action;
+                if (action == HotkeyAction.Start) Mode = ModeNow(0);
+                return (action, combo);
             }
         }
         else if (combo && isModifier && !down && held && !released && !hotkey.ModifierKeys.Any(k => k != key && isDown(k)))
@@ -99,17 +113,29 @@ public sealed class HotkeyInput(Func<int, bool> isDown)
             released = true;
             return (machine.Handle(KeyEvent.Up, at).Action, false);
         }
+        if (down && Hotkey.IsModifierKey(key) && machine.IsHolding && ModeNow(key) is var mode && mode != Mode.Dictate && mode != Mode)
+        {
+            Mode = mode;            // the second key was pressed a little late
+            return (HotkeyAction.SetMode, false);
+        }
         if (!down || Hotkey.IsModifierKey(key)) return default;
         return machine.Handle(key == Hotkey.Esc ? KeyEvent.Escape : key == Hotkey.SpaceBar ? KeyEvent.Space : KeyEvent.OtherKey, at);
     }
 
-    /// <summary>Ctrl+Shift+Space is a different shortcut from Ctrl+Space.</summary>
+    // Right Alt is AltGr on many keyboards, which Windows reports as Left Ctrl + Right Alt.
+    bool IsAltGrCtrl(int key) => key == 0xA2 && isDown(0xA5);
+
+    Mode ModeNow(int pressed)
+    {
+        bool Any(int[] keys) => keys.Any(k => (k == pressed || isDown(k)) && !IsAltGrCtrl(k));
+        return Any(hotkey.AskKeys) ? Mode.Ask : Any(hotkey.EditKeys) ? Mode.Edit : Mode.Dictate;
+    }
+
+    /// <summary>Any other modifier makes it a different shortcut, except the ones for asking and editing.</summary>
     bool OnlyModifierDown()
     {
         var mine = hotkey.ModifierKeys;
         if (!mine.Any(isDown)) return false;
-        // Right Alt is AltGr on many keyboards, which Windows reports as Left Ctrl + Right Alt.
-        bool altGr = hotkey.Modifier is Modifier.RightAlt or Modifier.Alt && isDown(0xA5);
-        return !AllModifiers.Any(k => !mine.Contains(k) && !(altGr && k == 0xA2) && isDown(k));
+        return !AllModifiers.Any(k => isDown(k) && !mine.Contains(k) && !hotkey.AskKeys.Contains(k) && !hotkey.EditKeys.Contains(k) && !IsAltGrCtrl(k));
     }
 }

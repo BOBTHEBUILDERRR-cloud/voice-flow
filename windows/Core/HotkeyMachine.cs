@@ -1,7 +1,7 @@
 namespace VoiceFlow;
 
 public enum KeyEvent { Down, Up, Escape, Space, OtherKey, TapTimeout }
-public enum HotkeyAction { None, Start, Lock, Finish, Cancel, WaitForSecondTap }
+public enum HotkeyAction { None, Start, Lock, Finish, Cancel, WaitForSecondTap, SetMode }
 
 /// <summary>
 /// Decides what key presses mean. No system calls, so it can be tested directly.
@@ -57,5 +57,8 @@ public sealed class HotkeyMachine
         }
     }
 
+    public bool IsHolding => state == State.Holding;
+    /// <summary>Started by clicking instead of holding the key.</summary>
+    public void ForceLock() => state = State.Locked;
     public void Reset() => state = State.Idle;
 }

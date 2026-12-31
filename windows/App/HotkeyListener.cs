@@ -12,12 +12,14 @@ sealed class HotkeyListener
 {
     readonly object gate = new();
     readonly HotkeyInput input = new(Keyboard.IsDown);
-    readonly Action<HotkeyAction> onAction;
+    readonly Action<HotkeyAction, Mode> onAction;
     readonly HookProc proc;             // kept here so it isn't garbage collected while Windows uses it
     volatile bool paused;
+    /// <summary>Called when Esc is pressed while no dictation is running.</summary>
+    public Action? OnEscape { get; set; }
 
     /// <summary>onAction is called on a background thread.</summary>
-    public HotkeyListener(Action<HotkeyAction> onAction) { this.onAction = onAction; proc = Receive; }
+    public HotkeyListener(Action<HotkeyAction, Mode> onAction) { this.onAction = onAction; proc = Receive; }
 
     public void Start()
     {
@@ -39,6 +41,8 @@ sealed class HotkeyListener
     public bool Paused { set { paused = value; Reset(); } }
     public Hotkey Hotkey { set { lock (gate) input.Hotkey = value; } }
     public void Reset() { lock (gate) input.Reset(); }
+    /// <summary>Started by clicking instead of holding the key.</summary>
+    public void ForceLock() { lock (gate) input.ForceLock(); }
 
     nint Receive(int code, nint message, ref KeyInfo key)
     {
@@ -50,15 +54,18 @@ sealed class HotkeyListener
     {
         HotkeyAction action;
         bool swallow, opensMenu;
+        Mode mode;
         lock (gate)
         {
             (action, swallow) = input.Handle(key, down, Now);
             opensMenu = input.Hotkey.OpensMenu;
+            mode = input.Mode;
         }
         // Every press of the hotkey gives one of these. The harmless key stops Alt or Windows opening a menu.
         if (opensMenu && down && action is (HotkeyAction.Start or HotkeyAction.Lock or HotkeyAction.Finish)) Keyboard.PressNothing();
         if (action == HotkeyAction.WaitForSecondTap) _ = Task.Delay(350).ContinueWith(_ => TapTimeout());
-        else if (action != HotkeyAction.None) onAction(action);
+        else if (action != HotkeyAction.None) onAction(action, mode);
+        else if (down && key == Hotkey.Esc) OnEscape?.Invoke();
         return swallow;
     }
 
@@ -66,7 +73,7 @@ sealed class HotkeyListener
     {
         HotkeyAction action;
         lock (gate) action = input.TapTimeout(Now);
-        if (action != HotkeyAction.None) onAction(action);
+        if (action != HotkeyAction.None) onAction(action, Mode.Dictate);
     }
 
     static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;

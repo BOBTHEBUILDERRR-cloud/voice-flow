@@ -17,11 +17,60 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet run --project windows/Checks
       - run: dotnet publish windows/App -c Release -o "out/Voice Flow"
+      # Uses the real app on a real desktop: takes a picture of every screen, then talks to it.
+      - name: Pictures
+        run: |
+          $p = Start-Process "out/Voice Flow/Voice Flow.exe" "--shots","$pwd/shots" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); echo "::error::Pictures took too long" }
+          if (Test-Path shots/problem.txt) { echo "::error::$((Get-Content shots/problem.txt -Raw).Replace("`r","").Replace("`n","%0A"))" }
+          echo "::notice::Pictures exit $($p.ExitCode), $((Get-ChildItem shots -ErrorAction SilentlyContinue).Count) files"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: shots
+      - uses: actions/cache@v5
+        with:
+          path: ~/AppData/Local/VoiceFlow
+          key: voice-models-1
+      - name: Self-test
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $v = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $v.SetOutputToWaveFile("$pwd/said.wav", (New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, "Sixteen", "Mono")))
+          $v.Speak("Let's meet on Friday at three, and bring the notes from last week.")
+          $v.Dispose()
+          $p = Start-Process "out/Voice Flow/Voice Flow.exe" "--selftest","$pwd/selftest.txt","$pwd/said.wav" -PassThru
+          if (-not $p.WaitForExit(780000)) { $p.Kill(); echo "::error::Self-test took too long" }
+          $r = (Get-Content selftest.txt -Raw).Replace("`r","")
+          echo $r
+          echo "::notice::$($r.Replace("`n","%0A"))"
+          if (-not $r.Contains("All self-tests passed")) { exit 1 }
       - run: Compress-Archive "out/Voice Flow" Voice-Flow-Windows.zip
       - uses: actions/upload-artifact@v7
         with:
           name: Voice-Flow-Windows
           path: Voice-Flow-Windows.zip
+  # Puts the pictures on their own branch, where they can be looked at.
+  pictures:
+    if: always() && github.ref == 'refs/heads/windows'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pictures
+          path: shots
+      - run: |
+          cd shots
+          git init -q -b windows-screenshots
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Pictures of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" windows-screenshots
+        env:
+          TOKEN: ${{ github.token }}
   # Pushing a tag such as windows-v0.1.0 puts that build on the Releases page, where the website links.
   release:
     if: startsWith(github.ref, 'refs/tags/windows-v')
