@@ -6,7 +6,7 @@ out=${1:-$(mktemp -d)}
 mkdir -p "$out"
 say -o "$out/sample.aiff" "Um, so let's meet on Thursday, no wait, Friday at three. Can you bring the the notes from last week?"
 bin=.build/debug/VoiceFlow
-groups=(rules update voice groq claude ai speech shots)
+groups=(rules update voice natural groq claude ai speech shots)
 pids=()
 for g in "${groups[@]}"; do
   case $g in speech) arg="$out/sample.aiff" ;; shots) arg="$out" ;; *) arg="" ;; esac

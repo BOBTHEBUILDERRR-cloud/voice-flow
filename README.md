@@ -42,6 +42,15 @@ After the first install, `./build.sh` is enough: the installed app notices the n
 within a minute and offers **Update** on Home, in Settings and in the menu bar. Turn
 Accessibility on again after each update, because macOS ties it to the exact build.
 
+### The natural voice
+
+Spoken answers use a neural voice that runs on the Mac, so it's free and private. It
+downloads once in the background, and Apple's voices are used until it's ready. It speaks English only; other languages use Apple's voices.
+Pick a different one in Settings > Voice answers.
+
+The voice is [PocketTTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai (CC BY 4.0), run with
+[FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0).
+
 ### Your own voice
 
 Spoken answers can use Apple's Personal Voice: Settings > Voice answers > Use my Personal Voice.

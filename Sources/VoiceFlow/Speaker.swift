@@ -5,6 +5,9 @@ import AVFoundation
 final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     var voice: () -> AVSpeechSynthesisVoice? = { nil }
     var onChange: (Bool) -> Void = { _ in }
+    let natural = NaturalVoice()
+    /// The natural voice to use for the next answer, or nil for one of Apple's.
+    var naturalVoice: () -> String? = { nil }
     /// Checks set this to collect sentences instead of making noise.
     var silentOutput: ((String) -> Void)?
 
@@ -12,16 +15,30 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     private var queued: Set<ObjectIdentifier> = []
     private var taken = ""            // the part of the answer already handed over
     private var ended = true
+    private var usingNatural = false
     private(set) var isSpeaking = false { didSet { if isSpeaking != oldValue { onChange(isSpeaking) } } }
 
     override init() {
         super.init()
         synth.delegate = self
+        natural.onDone = { [weak self] missed in
+            guard let self else { return }
+            self.usingNatural = false
+            missed.forEach(self.sayWithApple)
+            self.settle()
+        }
     }
 
     func begin() {
         stop()
         ended = false
+        startNatural()
+    }
+
+    private func startNatural() {
+        guard silentOutput == nil, let voice = naturalVoice() else { return }
+        usingNatural = true
+        natural.begin(voice: voice)
     }
 
     /// Takes the whole answer so far.
@@ -30,6 +47,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         if !text.hasPrefix(taken) {       // the answer was restarted, for example after a web search
             silence()
             taken = ""
+            startNatural()
         }
         let (sentences, used) = TextRules.finishedSentences(String(text.dropFirst(taken.count)), final: false)
         taken += used
@@ -42,6 +60,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         let rest = TextRules.finishedSentences(String(text.dropFirst(taken.count)), final: true)
         rest.sentences.forEach(say)
         ended = true
+        if usingNatural { natural.end() }
         settle()
     }
 
@@ -54,6 +73,8 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
 
     private func silence() {
         queued = []
+        usingNatural = false
+        natural.stop()
         synth.stopSpeaking(at: .immediate)
     }
 
@@ -61,14 +82,18 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         let words = TextRules.speakable(sentence)
         guard !words.isEmpty else { return }
         if let silentOutput { return silentOutput(words) }
+        isSpeaking = true
+        if usingNatural { natural.say(words) } else { sayWithApple(words) }
+    }
+
+    private func sayWithApple(_ words: String) {
         let u = AVSpeechUtterance(string: words)
         u.voice = voice()
         queued.insert(ObjectIdentifier(u))
-        isSpeaking = true
         synth.speak(u)
     }
 
-    private func settle() { if ended, queued.isEmpty { isSpeaking = false; onChange(false) } }
+    private func settle() { if ended, queued.isEmpty, !usingNatural { isSpeaking = false; onChange(false) } }
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
         let id = ObjectIdentifier(u)

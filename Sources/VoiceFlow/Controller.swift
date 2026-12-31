@@ -47,6 +47,11 @@ final class Controller: ObservableObject {
         claudeKey = APIKey("Claude API key", persistent: keychain)
         groqKey = APIKey("Groq API key", persistent: keychain)
         assistant.speaker.voice = { [weak self] in self.flatMap { Speaker.pick($0.store.settings.voiceID, for: $0.locale) } }
+        assistant.speaker.naturalVoice = { [weak self] in
+            guard let self, self.wantsNaturalVoice, self.assistant.speaker.natural.state == .ready else { return nil }
+            let name = String(self.store.settings.voiceID.dropFirst(NaturalVoice.prefix.count))
+            return NaturalVoice.voices.contains(name) ? name : NaturalVoice.voices[0]
+        }
         watcher = assistant.$aloud.combineLatest(assistant.$speaking).sink { [weak self] in self?.hotkeys?.setTalking($0 || $1) }
         assistant.cloud = { [weak self] in self?.cloud }
         hotkeys = HotkeyListener { [weak self] in self?.perform($0) }
@@ -68,6 +73,16 @@ final class Controller: ObservableObject {
         case .groq: groqKey.value.map { GroqClient(key: $0) }
         case .claude: claudeKey.value.map { ClaudeClient(key: $0, model: store.settings.claudeModel) }
         }
+    }
+
+    /// The natural voice is the default, but only speaks English.
+    var wantsNaturalVoice: Bool {
+        let id = store.settings.voiceID
+        return store.settings.speakAnswers && locale.language.languageCode?.identifier == "en" && (id.isEmpty || id.hasPrefix(NaturalVoice.prefix))
+    }
+
+    func prepareNaturalVoice() {
+        if wantsNaturalVoice { Task { await assistant.speaker.natural.prepare() } }
     }
 
     // MARK: Setup
@@ -124,6 +139,7 @@ final class Controller: ObservableObject {
                 locale = loc
                 format = f
                 engine = .ready
+                prepareNaturalVoice()
                 if store.settings.aiCleanup { Cleaner.prewarm() }
             } catch {
                 if !Task.isCancelled { engine = .failed(error.localizedDescription) }

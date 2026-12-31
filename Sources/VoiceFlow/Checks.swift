@@ -3,7 +3,7 @@ import AppKit
 import AVFoundation
 import SwiftUI
 
-/// Run with ./check.sh. Usage: --check rules | update | voice | groq | claude | ai | speech <audio file> | shots <folder>
+/// Run with ./check.sh. Usage: --check rules | update | voice | natural | groq | claude | ai | speech <audio file> | shots <folder>
 @MainActor
 enum Checks {
     static var failures = 0
@@ -19,6 +19,7 @@ enum Checks {
         switch rest.first {
         case "update": await update()
         case "voice": await voice()
+        case "natural": await natural()
         case "groq": await groq()
         case "claude": await claude()
         case "ai": await ai()
@@ -288,6 +289,43 @@ enum Checks {
             }
         }) ?? 0
         expect(frames > 1000, true, "voice: makes sound")
+    }
+
+    /// Reads an answer with the real natural voice, silently. Downloads it the first time.
+    static func natural() async {
+        let s = Speaker()
+        s.natural.volume = 0
+        s.naturalVoice = { NaturalVoice.voices[0] }
+        await s.natural.prepare()
+        expect("\(s.natural.state)", "ready", "natural: voice loads")
+        guard s.natural.state == .ready else { return }
+
+        let done = s.natural.onDone
+        var missed: [String]?
+        s.natural.onDone = { missed = $0; done($0) }
+        func wait(_ seconds: Double) async -> Double {
+            let start = Date()
+            while s.isSpeaking, Date().timeIntervalSince(start) < seconds { try? await Task.sleep(for: .milliseconds(20)) }
+            return Date().timeIntervalSince(start)
+        }
+        s.begin()
+        s.feed("Friday works best. Do you want")
+        s.end("Friday works best. Do you want me to book it?")
+        expect(s.isSpeaking, true, "natural: starts talking")
+        let took = await wait(20)
+        expect(took > 1.5 && took < 15, true, "natural: takes as long as speech does (\(String(format: "%.1f", took))s)")
+        expect(missed ?? ["never finished"], [String](), "natural: says every sentence")
+
+        s.begin()
+        s.end("This one gets interrupted before it is finished, because the person pressed escape.")
+        try? await Task.sleep(for: .milliseconds(700))
+        s.stop()
+        expect(s.isSpeaking, false, "natural: stops at once")
+        missed = nil
+        s.begin()
+        s.end("And it can talk again.")
+        _ = await wait(20)
+        expect(missed ?? ["never finished"], [String](), "natural: talks again after stopping")
     }
 
     static func groq() async {

@@ -55,7 +55,7 @@ struct MainView: View {
                 case .snippets: SnippetsPage(store: store)
                 case .style: StylePage(store: store)
                 case .notes: NotesPage(c: c, store: store)
-                case .settings: SettingsPage(c: c, store: store, claudeKey: c.claudeKey, groqKey: c.groqKey)
+                case .settings: SettingsPage(c: c, store: store, natural: c.assistant.speaker.natural, claudeKey: c.claudeKey, groqKey: c.groqKey)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }

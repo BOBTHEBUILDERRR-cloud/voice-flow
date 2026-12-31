@@ -203,6 +203,7 @@ struct NotesPage: View {
 struct SettingsPage: View {
     @ObservedObject var c: Controller
     @ObservedObject var store: Store
+    @ObservedObject var natural: NaturalVoice
     @ObservedObject var claudeKey: APIKey
     @ObservedObject var groqKey: APIKey
     @LocalState private var locales: [(id: String, name: String)] = []
@@ -253,11 +254,14 @@ struct SettingsPage: View {
             group("Voice answers") {
                 row("Answer out loud", "When you ask by voice, it talks back. The conversation is saved in Ask") { toggle($store.settings.speakAnswers) }
                 if store.settings.speakAnswers {
-                    row("Voice", "For more natural voices, download them in System Settings > Accessibility") {
+                    row("Voice", voiceNote) {
                         HStack(spacing: 8) {
                             Button("Play") { c.previewVoice() }
                             menu(voiceChoice) {
                                 Text("Best available").tag("")
+                                if c.locale.language.languageCode?.identifier == "en" {
+                                    ForEach(NaturalVoice.voices, id: \.self) { Text("\($0.capitalized) (natural)").tag(NaturalVoice.id($0)) }
+                                }
                                 ForEach(Speaker.personalVoices(), id: \.identifier) { Text(Speaker.label($0)).tag($0.identifier) }
                                 ForEach(Speaker.voices(for: c.locale), id: \.identifier) { Text(Speaker.label($0)).tag($0.identifier) }
                             }
@@ -296,6 +300,8 @@ struct SettingsPage: View {
         }
         .onChange(of: store.settings.hotkey) { _, k in c.hotkeys.setChoice(k) }
         .onChange(of: store.settings.localeID) { c.prepareEngine() }
+        .onChange(of: store.settings.voiceID) { c.prepareNaturalVoice() }
+        .onChange(of: store.settings.speakAnswers) { c.prepareNaturalVoice() }
         .onChange(of: store.settings.retention) { store.pruneHistory() }
         .confirmationDialog("Delete all saved dictations?", isPresented: $confirmClear) {
             Button("Delete all", role: .destructive) { store.history = [] }
@@ -306,8 +312,19 @@ struct SettingsPage: View {
     private var voiceChoice: Binding<String> {
         Binding(get: {
             let id = store.settings.voiceID
+            if id.hasPrefix(NaturalVoice.prefix), c.wantsNaturalVoice { return id }
             return (Speaker.personalVoices() + Speaker.voices(for: c.locale)).contains { $0.identifier == id } ? id : ""
         }, set: { store.settings.voiceID = $0 })
+    }
+
+    private var voiceNote: String {
+        guard c.wantsNaturalVoice else { return "Pick a natural voice for one that sounds like a person" }
+        return switch natural.state {
+        case .off, .loading: "Getting the natural voice ready"
+        case .downloading(let done): "Downloading the natural voice, \(Int(done * 100))%. Using Apple's until then"
+        case .ready: "Runs on this Mac. Nothing is sent anywhere"
+        case .failed(let why): "Couldn't get the natural voice, so Apple's is used. \(why)"
+        }
     }
 
     private var languageNote: String {
