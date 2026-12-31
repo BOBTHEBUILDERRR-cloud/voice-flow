@@ -64,8 +64,8 @@ jobs:
           if ($LASTEXITCODE) { throw "Could not make the installer" }
           $app = "$env:LOCALAPPDATA/Programs/Voice Flow"
           $links = "$([Environment]::GetFolderPath('Programs'))/Voice Flow.lnk", "$([Environment]::GetFolderPath('Desktop'))/Voice Flow.lnk"
-          function Setup($file) {
-            $p = Start-Process $file "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          function Setup($file, $more = "/LOG") {
+            $p = Start-Process $file "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART",$more -PassThru
             if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "$file took too long" }
             if ($p.ExitCode) { throw "$file failed with $($p.ExitCode)" }
           }
@@ -77,6 +77,15 @@ jobs:
           if (-not $open) { throw "The installed app did not stay open" }
           Setup "$pwd/Voice-Flow-Setup.exe"
           if (Get-Process "Voice Flow" -ErrorAction SilentlyContinue) { throw "The old copy is still running" }
+          # The way the app updates itself: it has to come back, and leave a deleted shortcut alone.
+          Remove-Item $links[1]
+          Setup "$pwd/Voice-Flow-Setup.exe" "/REOPEN=quiet"
+          Start-Sleep 8
+          $again = Get-CimInstance Win32_Process -Filter "Name='Voice Flow.exe'"
+          if ($again.CommandLine -notmatch "--quiet") { throw "Did not reopen after updating" }
+          if (Test-Path $links[1]) { throw "The deleted shortcut came back" }
+          Stop-Process -Id $again.ProcessId -Force
+          Start-Sleep 2
           $p = Start-Process "$app/Voice Flow.exe" "--shots","$pwd/installed" -PassThru
           if (-not $p.WaitForExit(120000) -or $p.ExitCode) { throw "The installed app does not work" }
           Setup "$app/unins000.exe"

@@ -38,6 +38,11 @@ static class Program
         menu.Items.Add("Paste the last one again", null, (_, _) => { if (c.Store.History.FirstOrDefault() is { } h) c.PasteAgain(h.Text); });
         menu.Items.Add("Settings", null, (_, _) => window.Bring(Place.Settings));
         menu.Items.Add(new Forms.ToolStripSeparator());
+        var update = menu.Items.Add("Update and restart", null, (_, _) => c.Updates.Install());
+        update.Visible = false;
+        c.Updates.Changed += () => update.Visible = c.Updates.Current == Updater.State.Ready;
+        c.Updates.Quit = Quit;
+        c.Updates.WindowIsOpen = () => window.IsVisible || answer.IsVisible;
         menu.Items.Add("Quit", null, (_, _) => Quit());
         tray.ContextMenuStrip = menu;
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) window.Bring(); };
@@ -58,6 +63,7 @@ static class Program
         pill.Show();
         if (!args.Contains("--quiet") || !c.Settings.Welcomed) window.Show();
         c.Launch();
+        c.Updates.Start();
         return app.Run();
     }
 

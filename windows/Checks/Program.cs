@@ -168,6 +168,23 @@ Expect(await Groq(g => g.Command("shorten", "long text", default), (200, Says("l
 Expect(await Groq(g => g.Tidy("what is the capital of france please", []), (200, Says("Paris is the capital."))), "what is the capital of france please after 1", "a wrong clean-up is thrown away");
 Expect(await Groq(g => g.Tidy("what is the capital of france please", []), (500, ""), (500, "")), "what is the capital of france please after 2", "clean-up survives an outage");
 
+// Updates
+string Listed(string version, string url = Release.Home + "windows-v9/a.exe") => $$"""{"mac":{"version":"1"},"windows":{"version":"{{version}}","url":"{{url}}","sha256":"00","size":5 } }""";
+string ReadList(string json) { try { return Release.Read(json).Version; } catch (FlowException e) { return e.Message; } }
+Expect(ReadList(Listed("0.4.1")), "0.4.1", "reads the list of versions");
+Expect(ReadList(Listed("0.4.1", "https://example.com/a.exe")), "The new version is in an unexpected place.", "updates only come from the project's releases");
+Expect(ReadList(Listed("new")), "The list of versions couldn't be read. Try again later.", "a bad version number");
+Expect(Release.Read(Listed("0.10.0")).NewerThan(new Version(0, 9, 9, 0)), true, "newer version");
+Expect(Release.Read(Listed("0.4.0")).NewerThan(new Version(0, 4, 0, 0)), false, "same version");
+Expect(Release.Read(Listed("0.3.9")).NewerThan(new Version(0, 4, 0, 0)), false, "older version");
+var setup = Path.GetTempFileName();
+File.WriteAllText(setup, "hello");
+var hello = new Release("1", "", "2CF24DBA5FB0A30E26E83B2AC5B9E29E1B161E5C1FA7425E73043362938B9824", 5);
+Expect(await hello.IsWhole(setup), true, "a whole download");
+File.WriteAllText(setup, "hellO");
+Expect(await hello.IsWhole(setup), false, "a changed download");
+File.Delete(setup);
+
 Expect(Transcriber.Clean(" Hello   there. [BLANK_AUDIO] (music playing)"), "Hello there.", "sound notes removed");
 Expect(Transcriber.Clean("Call me (after five)."), "Call me (after five).", "real brackets kept");
 Expect(Transcriber.IsSilent(new float[16000]), true, "silence");

@@ -28,6 +28,8 @@ public sealed record Settings
     public BarLook BarLook { get; init; } = BarLook.Classic;
     public bool Sounds { get; init; } = true;
     public bool ShowIdlePill { get; init; } = true;
+    /// <summary>Installs new versions while nobody is using the PC.</summary>
+    public bool AutoUpdate { get; init; } = true;
     public Retention Retention { get; init; } = Retention.Forever;
     public AIProvider Provider { get; init; } = AIProvider.None;
     public string ClaudeModel { get; init; } = "claude-opus-5-6";

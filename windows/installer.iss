@@ -34,16 +34,30 @@ Source: "..\out\Voice Flow\*"; DestDir: "{app}"; Excludes: "\runtimes\win-x86,\r
 
 [Icons]
 Name: "{autoprograms}\Voice Flow"; Filename: "{app}\Voice Flow.exe"
-Name: "{autodesktop}\Voice Flow"; Filename: "{app}\Voice Flow.exe"
+Name: "{autodesktop}\Voice Flow"; Filename: "{app}\Voice Flow.exe"; Check: not Updating
 
 [Run]
 Filename: "{app}\Voice Flow.exe"; Description: "Open Voice Flow"; Flags: nowait postinstall skipifsilent
+; The app updates itself by running this silently, and says how it wants to come back.
+Filename: "{app}\Voice Flow.exe"; Flags: nowait; Check: Reopen('window')
+Filename: "{app}\Voice Flow.exe"; Parameters: "--quiet"; Flags: nowait; Check: Reopen('quiet')
 
 ; The downloaded speech and voice models go. Settings, history and notes stay, in case it's installed again.
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\VoiceFlow"
 
 [Code]
+function Reopen(How: String): Boolean;
+begin
+  Result := ExpandConstant('{param:REOPEN|}') = How;
+end;
+
+{ An update shouldn't bring back a desktop shortcut that was deleted. }
+function Updating: Boolean;
+begin
+  Result := ExpandConstant('{param:REOPEN|}') <> '';
+end;
+
 { A running copy would keep its files locked, and closing its window only hides it. }
 procedure CloseVoiceFlow;
 var Code: Integer;

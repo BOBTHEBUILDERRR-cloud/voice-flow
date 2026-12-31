@@ -28,8 +28,8 @@ sealed class HomePage : Page
         Add(new AskBox(c.Assistant, "Ask anything", () => window.Go(Place.Ask), () => c.StartHandsFree(Mode.Ask)), 14);
         Add(setup);
         void Setup() { if (IsVisible || setup.Children.Count == 0) ShowSetup(); }
-        Loaded += (_, _) => c.EngineChanged += Setup;
-        Unloaded += (_, _) => c.EngineChanged -= Setup;
+        Loaded += (_, _) => { c.EngineChanged += Setup; c.Updates.Changed += Setup; };
+        Unloaded += (_, _) => { c.EngineChanged -= Setup; c.Updates.Changed -= Setup; };
         ShowSetup();
 
         var s = c.Store;
@@ -90,6 +90,7 @@ sealed class HomePage : Page
             row.Children.Add(Ui.Split(words, button == null ? null : Ui.Button(button, act!, "Filled")));
             setup.Children.Add(Ui.Card(row, 16).With(b => b.Margin = new(0, setup.Children.Count == 0 ? 0 : 10, 0, 0)));
         }
+        if (c.Updates.Current == Updater.State.Ready) Step("🎁", $"Version {c.Updates.NewVersion} is ready", "Voice Flow closes and reopens. It takes a few seconds.", "Update", () => c.Updates.Install());
         if (c.HotkeyProblem is { } h) Step("⌨️", "Shortcut not working", h);
         if (c.EngineState == Controller.Engine.Downloading) Step("📥", "Getting the speech model", "A 574 MB download, once. After that, dictation works without internet.", progress: c.EngineProgress);
         if (c.EngineState == Controller.Engine.Failed) Step("⚠️", "Speech model problem", c.EngineNote, "Try again", c.PrepareEngine);

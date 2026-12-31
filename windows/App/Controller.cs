@@ -26,6 +26,8 @@ sealed class Controller
     public Assistant Assistant { get; }
     public NaturalVoice Natural { get; }
     public HotkeyListener Hotkeys { get; }
+    public Updater Updates { get; }
+    public bool ReadingFile { get; private set; }
     public ApiKey GroqKey { get; }
     public ApiKey ClaudeKey { get; }
 
@@ -48,6 +50,7 @@ sealed class Controller
     public Controller(Store store, IMicrophone? microphone = null)
     {
         Store = store;
+        Updates = new(this);
         mic = microphone ?? new Recorder();
         GroqKey = new(store.Folder, "groq");
         ClaudeKey = new(store.Folder, "claude");
@@ -297,7 +300,8 @@ sealed class Controller
     public async Task<string> TranscribeFile(string path, Action<double> progress, CancellationToken stop)
     {
         if (transcriber is not { } t) throw new FlowException("The speech model is still loading. Try again in a moment.");
-        return await Task.Run(async () =>
+        ReadingFile = true;
+        try { return await Task.Run(async () =>
         {
             float[] all;
             try { all = SoundFile.Read(path); } catch (Exception e) when (e is not FlowException) { throw new FlowException("Windows can't play that file, so it can't be read."); }
@@ -313,7 +317,8 @@ sealed class Controller
                 progress(at / (double)all.Length);
             }
             return text.ToString();
-        }, stop);
+        }, stop); }
+        finally { ReadingFile = false; }
     }
 
     /// <summary>The quietest moment in the five seconds before "near", so words aren't cut in half.</summary>

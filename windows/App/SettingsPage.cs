@@ -134,6 +134,49 @@ sealed class AiSetup : StackPanel
     }
 }
 
+/// <summary>The version, whether there's a newer one, and the button that gets it.</summary>
+sealed class UpdateRow : ContentControl
+{
+    readonly Controller c;
+    readonly TextBlock note = Ui.Text("", 12.5, "Muted");
+    readonly Button button;
+    bool asked;
+
+    public UpdateRow(Controller c)
+    {
+        this.c = c;
+        Focusable = false;
+        button = Ui.Button("", Press);
+        Content = Ui.Split(Ui.Down(1, Ui.Text($"Version {Updater.Mine.ToString(3)}", 13.5, bold: true), note), button);
+        Loaded += (_, _) => { c.Updates.Changed -= Show; c.Updates.Changed += Show; Show(); };
+        Unloaded += (_, _) => c.Updates.Changed -= Show;
+        Show();
+    }
+
+    void Press()
+    {
+        if (c.Updates.Current == Updater.State.Ready) { c.Updates.Install(); return; }
+        asked = true;
+        _ = c.Updates.Look(asked: true);
+    }
+
+    void Show()
+    {
+        var u = c.Updates;
+        note.Text = u.Current switch
+        {
+            Updater.State.Checking => "Looking for a new version",
+            Updater.State.Downloading => $"Downloading version {u.NewVersion}, {u.Progress:P0}",
+            Updater.State.Ready => $"Version {u.NewVersion} is ready. Voice Flow closes and reopens",
+            Updater.State.Installing => "Updating",
+            Updater.State.Failed => u.Problem,
+            _ => asked ? "You have the latest version" : "Checks for new versions by itself",
+        };
+        button.Content = u.Current switch { Updater.State.Ready => "Update and restart", Updater.State.Failed => "Try again", _ => "Check now" };
+        button.IsEnabled = u.Current is Updater.State.UpToDate or Updater.State.Ready or Updater.State.Failed;
+    }
+}
+
 sealed class SettingsPage : Page
 {
     readonly Controller c;
@@ -209,14 +252,14 @@ sealed class SettingsPage : Page
             Ui.Row("Answer out loud", "When you ask by voice, it talks back", Ui.Toggle("Answer out loud", s.SpeakAnswers, v => { Update(c.Settings with { SpeakAnswers = v }); c.PrepareVoice(); VoiceState(); })),
             Ui.Split(Ui.Down(1, Ui.Text("Voice", 13.5, bold: true), voiceNote), Ui.Button("Play", c.PreviewVoice), Ui.Menu("Voice", voices, s.Voice, v => { Update(c.Settings with { Voice = v }); c.PrepareVoice(); VoiceState(); c.PreviewVoice(); })));
 
-        var version = typeof(MainWindow).Assembly.GetName().Version!;
         Group("App",
             Ui.Row("Open when Windows starts", null, Ui.Toggle("Open when Windows starts", StartWithWindows.On, v => StartWithWindows.On = v)),
             Ui.Row("Keep history", "Older dictations are deleted. Your stats stay", Ui.Menu("Keep history", Enum.GetValues<Retention>().Select(r => (r.Label(), r)), s.Retention, v => Update(c.Settings with { Retention = v }))),
             Ui.Row("Clear history", $"{c.Store.History.Count:N0} saved", Ui.Button("Clear…", () => { if (MessageBox.Show("Delete all saved dictations? This can't be undone.", "Voice Flow", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK) c.Store.ClearHistory(); })),
             Ui.Row("Your data", "Plain files you can back up", Ui.Button("Show folder", () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{c.Store.Folder}\"")))),
             Ui.Row("Voice Flow Pro", s.Pro ? "On" : "Free during early access", Ui.Button(s.Pro ? "Manage" : "See what's in it", () => window.Go(Place.Pro))),
-            Ui.Row($"Version {version.ToString(3)}", c.EngineNote == "" ? null : c.EngineNote, Ui.Button("Check for a new one", () => Ui.Open("https://bobthebuilderrr-cloud.github.io/voice-flow/"))));
+            new UpdateRow(c),
+            Ui.Row("Update automatically", "Installs new versions while you're away from your PC", Ui.Toggle("Update automatically", s.AutoUpdate, v => Update(c.Settings with { AutoUpdate = v }))));
     }
 
     static readonly ControlTemplate Swatch = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
