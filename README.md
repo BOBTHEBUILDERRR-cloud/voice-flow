@@ -1,6 +1,8 @@
 # voice-flow
 
-**[Download Voice Flow for Windows](https://bobthebuilderrr-cloud.github.io/voice-flow/)** (early test version)
+**[Download Voice Flow for Mac and Windows](https://bobthebuilderrr-cloud.github.io/voice-flow/)**
+
+The Windows app's code is on the [`windows` branch](https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/tree/windows).
 
 This is voice-flow, a push-to-talk dictation app for my Apple silicon Mac.
 Read README.md and flow.py first.
@@ -62,3 +64,9 @@ With Groq or Claude, your questions, edit instructions and selected text are sen
 company. Dictation always runs on the Mac. Keys are kept in the macOS Keychain.
 
 Data is stored in `~/Library/Application Support/VoiceFlow`.
+
+## Credits
+
+- Natural voices: [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, CC BY 4.0. Its voices come from recordings that include the VCTK corpus (CC BY 4.0).
+- Speech recognition on Windows: Whisper by OpenAI, through whisper.cpp and Whisper.net (MIT).
+- Headline font: Bricolage Grotesque, SIL Open Font License.
