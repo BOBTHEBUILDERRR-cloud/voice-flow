@@ -92,7 +92,7 @@ enum Cleaner {
         if TextRules.wordCount(chunk) <= 4 { return chunk }
         do {
             return try await withTimeout(7 + Double(chunk.count) / 70) {
-                let options = GenerationOptions(samplingMode: .greedy)
+                let options = GenerationOptions.exact
                 let session = makeSession(vocabulary: vocabulary)
                 var prompt = "Transcript: \(chunk)\nTidied:"
                 // A rejected answer gets one more try, told exactly what it got wrong.
@@ -147,5 +147,16 @@ enum Cleaner {
         }
         return try await withTimeout(45) { try await session.respond(to: prompt).content }
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+extension GenerationOptions {
+    /// Always the likeliest words, so the same speech gives the same text. The newer tools renamed the option.
+    static var exact: GenerationOptions {
+        #if compiler(>=6.4)
+        GenerationOptions(samplingMode: .greedy)
+        #else
+        GenerationOptions(sampling: .greedy)
+        #endif
     }
 }
