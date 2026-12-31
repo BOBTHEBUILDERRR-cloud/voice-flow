@@ -17,7 +17,7 @@ ditto -c -k --keepParent "dist/Voice Flow.app" "$t/Voice-Flow-Mac.zip"
 file=$(git hash-object -w "$t/Voice-Flow-Mac.zip")
 tree=$(printf '100644 blob %s\tVoice-Flow-Mac.zip\n' "$file" | git mktree)
 commit=$(git commit-tree "$tree" -m "Voice Flow for Mac $version, from $(git rev-parse HEAD)")
-git push -f origin "$commit:refs/heads/mac-signed"
+git push -f origin "${commit}:refs/heads/mac-signed"
 git tag "mac-v$version"
 git push origin "mac-v$version"
 rm -rf "$t"
