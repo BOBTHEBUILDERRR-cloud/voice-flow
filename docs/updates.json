@@ -1,0 +1,15 @@
+{
+  "mac": {
+    "version": "1.2.0",
+    "url": "https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/releases/download/mac-v1.2.0/Voice-Flow-Mac.zip",
+    "sha256": "5dd79d6a9b45226c8e9a164df3b4082b53eedd239992c331eb32a50843d02760",
+    "size": 4716756,
+    "build": "20261231.0532"
+  },
+  "windows": {
+    "version": "0.4.0",
+    "url": "https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/releases/download/windows-v0.4.0/Voice-Flow-Setup.exe",
+    "sha256": "d2bdb93dad58a521059fe53ca2b10873535adabf934e79963d7aeb4c77a9df8f",
+    "size": 80998363
+  }
+}

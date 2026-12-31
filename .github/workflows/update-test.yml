@@ -1,0 +1,39 @@
+name: Update test
+# After a version is offered to everyone, checks that an older copy really finds it and updates itself.
+on:
+  push:
+    branches: [windows]
+    paths: [docs/updates.json, .github/workflows/update-test.yml]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish windows/App -c Release -p:Version=0.0.1 -o "out/Voice Flow"
+      - name: Update by itself
+        run: |
+          $want = (Get-Content docs/updates.json -Raw | ConvertFrom-Json).windows.version
+          # The website takes a moment to change.
+          foreach ($i in 1..30) {
+            try { if ((Invoke-RestMethod "https://bobthebuilderrr-cloud.github.io/voice-flow/updates.json?$i").windows.version -eq $want) { break } } catch {}
+            Start-Sleep 10
+          }
+          New-Item -ItemType Directory -Force "$env:APPDATA/VoiceFlow" | Out-Null
+          '{"Welcomed":true,"SpeakAnswers":false}' | Set-Content "$env:APPDATA/VoiceFlow/settings.json"
+          Start-Process "$pwd/out/Voice Flow/Voice Flow.exe" "--quiet"
+          $new = "$env:LOCALAPPDATA/Programs/Voice Flow/Voice Flow.exe"
+          foreach ($i in 1..90) {
+            Start-Sleep 5
+            $p = Get-CimInstance Win32_Process -Filter "Name='Voice Flow.exe'"
+            if ((Test-Path $new) -and $p.CommandLine -match "--quiet" -and $p.ExecutablePath -like "$env:LOCALAPPDATA*") { break }
+          }
+          if (-not (Test-Path $new)) { echo "::error::It never updated"; exit 1 }
+          $got = (Get-Item $new).VersionInfo.FileVersion
+          $kept = (Get-Content "$env:APPDATA/VoiceFlow/settings.json" -Raw) -match '"Welcomed"\s*:\s*true'
+          echo "::notice::Updated itself from 0.0.1 to $got, running: $($p.CommandLine), settings kept: $kept"
+          if (-not $got.StartsWith($want) -or -not $kept -or $p.ExecutablePath -notlike "$env:LOCALAPPDATA*") { exit 1 }
