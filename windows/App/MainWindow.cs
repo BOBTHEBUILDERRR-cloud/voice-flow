@@ -16,9 +16,12 @@ sealed class MainWindow : Window
     readonly ProgressBar meter = new() { Height = 6, Margin = new(0, 10, 0, 10), Maximum = 1 };
     readonly TextBox last = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     readonly TextBlock detail = new() { Opacity = .6, Margin = new(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
+    readonly Button settingsButton = new() { Content = "Settings", HorizontalAlignment = HorizontalAlignment.Right, Padding = new(10, 3, 10, 3), Margin = new(0, 8, 0, 0) };
     readonly Recorder recorder = new();
     readonly HotkeyListener hotkey;
     Transcriber? transcriber;
+    static readonly string SettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VoiceFlow", "settings.json");
+    Settings settings = Settings.Load(SettingsPath);
     Phase phase = Phase.Loading;
     string engine = "";
     int generation;                 // lets the time limit of an old dictation be ignored
@@ -30,9 +33,29 @@ sealed class MainWindow : Window
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.CanMinimize;
         Topmost = true;             // the only sign that it's listening, until there's a pill
-        Content = new StackPanel { Margin = new(16), Children = { status, meter, last, detail } };
-        hotkey = new(action => Dispatcher.BeginInvoke(() => Perform(action)));
+        Content = new StackPanel { Margin = new(16), Children = { status, meter, last, detail, settingsButton } };
+        hotkey = new(action => Dispatcher.BeginInvoke(() => Perform(action))) { Hotkey = settings.Hotkey };
+        settingsButton.Click += (_, _) => OpenSettings();
         Loaded += async (_, _) => await Prepare();
+    }
+
+    string Keys => Keyboard.Describe(settings.Hotkey);
+
+    void OpenSettings()
+    {
+        if (phase is Phase.Listening or Phase.Thinking) return;
+        var window = new SettingsWindow(settings.Hotkey) { Owner = this, Topmost = true };
+        hotkey.Paused = true;
+        try
+        {
+            if (window.ShowDialog() != true) return;
+            settings = settings with { Hotkey = window.Result };
+            hotkey.Hotkey = settings.Hotkey;
+            if (phase == Phase.Idle) Ready();
+            settings.Save(SettingsPath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { detail.Text = $"Couldn't save your settings: {e.Message}"; }
+        finally { hotkey.Paused = false; }
     }
 
     async Task Prepare()
@@ -68,7 +91,7 @@ sealed class MainWindow : Window
     {
         phase = Phase.Idle;
         meter.Value = 0;
-        status.Text = message ?? "Hold Right Ctrl and speak";
+        status.Text = message ?? $"Hold {Keys} and speak";
     }
 
     void Perform(HotkeyAction action)
@@ -76,7 +99,7 @@ sealed class MainWindow : Window
         switch (action)
         {
             case HotkeyAction.Start: Begin(); break;
-            case HotkeyAction.Lock: if (phase == Phase.Listening) status.Text = "Listening hands-free. Tap Right Ctrl to finish"; break;
+            case HotkeyAction.Lock: if (phase == Phase.Listening) status.Text = $"Listening hands-free. Tap {Keys} to finish"; break;
             case HotkeyAction.Finish: Finish(); break;
             case HotkeyAction.Cancel: Cancel(); break;
         }

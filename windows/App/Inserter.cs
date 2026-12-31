@@ -11,13 +11,13 @@ static class Inserter
     public static async Task Insert(string text)
     {
         // A modifier that's still down would turn Ctrl+V into a different shortcut.
-        for (int i = 0; i < 50 && AnyModifierDown(); i++) await Task.Delay(20);
+        for (int i = 0; i < 50 && Keyboard.AnyModifierDown; i++) await Task.Delay(20);
         var saved = Snapshot();
         var data = new DataObject();
         data.SetText(text);
         await Put(data);
         uint mine = GetClipboardSequenceNumber();
-        PressCtrlV();
+        Keyboard.PressCtrlV();
         await Task.Delay(500);
         // Leave it alone if something else was copied in the meantime.
         if (GetClipboardSequenceNumber() != mine) return;
@@ -55,33 +55,6 @@ static class Inserter
         return copy;
     }
 
-    static bool AnyModifierDown() => new[] { 0x10, 0x11, 0x12, 0x5B, 0x5C }.Any(k => (GetAsyncKeyState(k) & 0x8000) != 0);
-
-    static void PressCtrlV()
-    {
-        Input[] keys = [Key(0x11, false), Key(0x56, false), Key(0x56, true), Key(0x11, true)];
-        if (SendInput((uint)keys.Length, keys, Marshal.SizeOf<Input>()) != keys.Length)
-            throw new InvalidOperationException("Windows blocked the paste.");
-    }
-
-    static Input Key(ushort key, bool up) => new() { Type = 1, Key = key, Flags = up ? 2u : 0u, Extra = HotkeyListener.OwnKeys };
-
-    /// <summary>INPUT for a keyboard event. 40 bytes on 64-bit Windows, sized by its mouse variant.</summary>
-    [StructLayout(LayoutKind.Explicit, Size = 40)]
-    struct Input
-    {
-        [FieldOffset(0)] public uint Type;
-        [FieldOffset(8)] public ushort Key;
-        [FieldOffset(10)] public ushort Scan;
-        [FieldOffset(12)] public uint Flags;
-        [FieldOffset(16)] public uint Time;
-        [FieldOffset(24)] public nint Extra;
-    }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    static extern uint SendInput(uint count, Input[] inputs, int size);
-    [DllImport("user32.dll")]
-    static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")]
     static extern uint GetClipboardSequenceNumber();
 }

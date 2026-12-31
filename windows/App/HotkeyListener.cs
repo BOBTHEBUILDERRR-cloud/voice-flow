@@ -5,21 +5,16 @@ using System.Runtime.InteropServices;
 namespace VoiceFlow;
 
 /// <summary>
-/// Watches the keyboard for Right Ctrl on its own thread, so a busy window can never slow down typing.
+/// Watches the keyboard for the hotkey on its own thread, so a busy window can never slow down typing.
 /// Windows sends no keys here while an app running as administrator is in front.
 /// </summary>
 sealed class HotkeyListener
 {
-    const int RightCtrl = 0xA3, Esc = 0x1B, SpaceBar = 0x20;
-    /// <summary>Marks the key presses Voice Flow sends itself.</summary>
-    public const nint OwnKeys = 0x564F4943;
-
     readonly object gate = new();
-    readonly HotkeyMachine machine = new();
+    readonly HotkeyInput input = new(Keyboard.IsDown);
     readonly Action<HotkeyAction> onAction;
     readonly HookProc proc;             // kept here so it isn't garbage collected while Windows uses it
-    bool held;
-    double lastDown;
+    volatile bool paused;
 
     /// <summary>onAction is called on a background thread.</summary>
     public HotkeyListener(Action<HotkeyAction> onAction) { this.onAction = onAction; proc = Receive; }
@@ -40,41 +35,41 @@ sealed class HotkeyListener
         started.Task.GetAwaiter().GetResult();
     }
 
-    public void Reset() { lock (gate) machine.Reset(); }
+    /// <summary>While paused every key goes through untouched, so a new hotkey can be chosen.</summary>
+    public bool Paused { set { paused = value; Reset(); } }
+    public Hotkey Hotkey { set { lock (gate) input.Hotkey = value; } }
+    public void Reset() { lock (gate) input.Reset(); }
 
     nint Receive(int code, nint message, ref KeyInfo key)
     {
-        if (code >= 0 && key.Extra != OwnKeys && Interpret(message is 0x100 or 0x104, (int)key.Key)) return 1;
+        if (code >= 0 && !paused && key.Extra != Keyboard.OwnKeys && Interpret((int)key.Key, message is 0x100 or 0x104)) return 1;
         return CallNextHookEx(0, code, message, ref key);
     }
 
-    bool Interpret(bool down, int key)
-    {
-        if (key == RightCtrl)
-        {
-            if (!down) { held = false; return Send(KeyEvent.Up); }
-            // Windows repeats a held key. A long gap means the release was missed, so it's a new press.
-            double now = Now;
-            bool repeat = held && now - lastDown < 1.2;
-            held = true;
-            lastDown = now;
-            return !repeat && Send(KeyEvent.Down);
-        }
-        if (!down || key is >= 0xA0 and <= 0xA5 or 0x5B or 0x5C) return false;      // Shift, Ctrl, Alt, Windows
-        return Send(key == Esc ? KeyEvent.Escape : key == SpaceBar ? KeyEvent.Space : KeyEvent.OtherKey);
-    }
-
-    static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
-
-    bool Send(KeyEvent e)
+    bool Interpret(int key, bool down)
     {
         HotkeyAction action;
-        bool swallow;
-        lock (gate) (action, swallow) = machine.Handle(e, Now);
-        if (action == HotkeyAction.WaitForSecondTap) _ = Task.Delay(350).ContinueWith(_ => Send(KeyEvent.TapTimeout));
+        bool swallow, opensMenu;
+        lock (gate)
+        {
+            (action, swallow) = input.Handle(key, down, Now);
+            opensMenu = input.Hotkey.OpensMenu;
+        }
+        // Every press of the hotkey gives one of these. The harmless key stops Alt or Windows opening a menu.
+        if (opensMenu && down && action is (HotkeyAction.Start or HotkeyAction.Lock or HotkeyAction.Finish)) Keyboard.PressNothing();
+        if (action == HotkeyAction.WaitForSecondTap) _ = Task.Delay(350).ContinueWith(_ => TapTimeout());
         else if (action != HotkeyAction.None) onAction(action);
         return swallow;
     }
+
+    void TapTimeout()
+    {
+        HotkeyAction action;
+        lock (gate) action = input.TapTimeout(Now);
+        if (action != HotkeyAction.None) onAction(action);
+    }
+
+    static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
 
     [StructLayout(LayoutKind.Sequential)]
     struct KeyInfo { public uint Key, Scan, Flags, Time; public nint Extra; }

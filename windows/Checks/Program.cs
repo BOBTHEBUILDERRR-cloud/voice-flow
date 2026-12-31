@@ -25,6 +25,58 @@ Expect(Play((Down, 0), (Escape, 1), (Up, 2), (Down, 3)), "Start Cancel Start", "
 Expect(Play((Down, 0), (Up, 2), (TapTimeout, 2.1), (OtherKey, 3)), "Start Finish", "late timeout ignored");
 Expect(new HotkeyMachine().Handle(Escape, 0).Swallow, false, "escape passes through when idle");
 
+// Raw keys: +key is a press, -key a release. Swallowed ones are marked with *.
+string Type(Hotkey h, params int[] keys)
+{
+    var down = new HashSet<int>();
+    var input = new HotkeyInput(down.Contains) { Hotkey = h };
+    var log = new List<string>();
+    double at = 0;
+    foreach (int k in keys)
+    {
+        at += .3;
+        var (action, swallow) = input.Handle(Math.Abs(k), k > 0, at);
+        if (k > 0) down.Add(k); else down.Remove(-k);
+        if (action != HotkeyAction.None || swallow) log.Add((action == HotkeyAction.None ? "" : action.ToString()) + (swallow ? "*" : ""));
+    }
+    return string.Join(" ", log);
+}
+const int LCtrl = 0xA2, RCtrl = 0xA3, LShift = 0xA0, LAlt = 0xA4, RAlt = 0xA5, Spc = 0x20, F8 = 0x77, C = 'C';
+Hotkey ctrlSpace = new(Modifier.Ctrl, Spc), rightCtrl = new();
+Expect(Type(rightCtrl, RCtrl, RCtrl, -RCtrl), "Start Finish", "modifier alone, with repeats");
+Expect(Type(rightCtrl, RCtrl, C, -C, -RCtrl), "Start Cancel", "modifier alone, normal shortcut");
+Expect(Type(rightCtrl, LCtrl, -LCtrl), "", "the other Ctrl does nothing");
+Expect(Type(ctrlSpace, LCtrl, Spc, Spc, -Spc, -LCtrl), "Start* * Finish*", "combo, action key let go first");
+Expect(Type(ctrlSpace, RCtrl, Spc, -RCtrl, Spc, -Spc), "Start* Finish * *", "combo, modifier let go first");
+Expect(Type(ctrlSpace, Spc, -Spc, LCtrl, C, -C, -LCtrl), "", "combo leaves normal keys alone");
+Expect(Type(ctrlSpace, LCtrl, LShift, Spc, -Spc), "", "an extra modifier is another shortcut");
+Expect(Type(ctrlSpace, LCtrl, Spc, Hotkey.Esc, -Hotkey.Esc, -Spc, -LCtrl), "Start* Cancel* *", "escape cancels a combo");
+Expect(Type(new(Modifier.RightAlt, F8), LCtrl, RAlt, F8, -F8), "Start* Finish*", "AltGr keyboards");
+Expect(Type(new(Modifier.Alt, F8), LCtrl, LAlt, F8, -F8), "", "Ctrl+Alt isn't Alt");
+{
+    var down = new HashSet<int> { LCtrl };
+    var input = new HotkeyInput(down.Contains) { Hotkey = ctrlSpace };
+    var taps = new[] { (true, 0), (false, .1), (true, .3), (false, .4), (true, 5), (false, 5.1) };
+    var got = taps.Select(p => input.Handle(Spc, p.Item1, p.Item2).Action).Where(a => a != HotkeyAction.None);
+    Expect(string.Join(" ", got), "Start WaitForSecondTap Lock Finish", "combo double tap");
+}
+
+Expect(rightCtrl.Problem, null, "default hotkey is allowed");
+Expect(ctrlSpace.Problem, null, "Ctrl+Space is allowed");
+Expect(new Hotkey(Modifier.Shift, F8).Problem, null, "Shift+F8 is allowed");
+foreach (var bad in new Hotkey[] { new(Modifier.Ctrl), new(Modifier.Shift, 'A'), new(Modifier.Ctrl, Hotkey.Esc), new(Modifier.Win, 'L'), new(Modifier.Ctrl, 'V'), new(Modifier.Alt, LCtrl) })
+    Expect(bad.Problem != null, true, $"{bad} is refused");
+
+var file = Path.Combine(Path.GetTempPath(), $"vf-{Guid.NewGuid()}", "settings.json");
+Expect(Settings.Load(file), new Settings(), "no settings yet");
+new Settings { Hotkey = ctrlSpace }.Save(file);
+Expect(Settings.Load(file).Hotkey, ctrlSpace, "settings are remembered");
+File.WriteAllText(file, "{ broken");
+Expect(Settings.Load(file), new Settings(), "damaged settings");
+File.WriteAllText(file, """{"Hotkey":{"Modifier":"Ctrl","Key":0}}""");
+Expect(Settings.Load(file), new Settings(), "unusable hotkey");
+Directory.Delete(Path.GetDirectoryName(file)!, true);
+
 Expect(Transcriber.Clean(" Hello   there. [BLANK_AUDIO] (music playing)"), "Hello there.", "sound notes removed");
 Expect(Transcriber.Clean("Call me (after five)."), "Call me (after five).", "real brackets kept");
 Expect(Transcriber.IsSilent(new float[16000]), true, "silence");
