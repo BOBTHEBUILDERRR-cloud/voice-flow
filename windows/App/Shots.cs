@@ -109,13 +109,13 @@ static class Shots
             c.Pretend(Controller.Phase.Listening, Mode.Dictate, look == BarLook.Aurora, look == BarLook.Neon ? "so let's meet on Friday at three, and can you bring the notes from last week" : "");
             for (int i = 0; i < 24; i++) c.PretendLevel((float)Math.Pow(Math.Abs(Math.Sin(i * .9) * Math.Cos(i * .31)), 2));
             await Settle();
-            Save((FrameworkElement)pill.Content, Path.Combine(folder, $"bar-{look}.png".ToLowerInvariant()), Brushes.LightSteelBlue);
+            Save((FrameworkElement)VisualTreeHelper.GetChild(pill, 0), Path.Combine(folder, $"bar-{look}.png".ToLowerInvariant()), Brushes.LightSteelBlue);
         }
         foreach (var p in new[] { Controller.Phase.Idle, Controller.Phase.Thinking, Controller.Phase.Message, Controller.Phase.Done })
         {
             c.Pretend(p, Mode.Ask, false, "");
             await Settle();
-            Save((FrameworkElement)pill.Content, Path.Combine(folder, $"bar-{p}.png".ToLowerInvariant()), Brushes.LightSteelBlue);
+            Save((FrameworkElement)VisualTreeHelper.GetChild(pill, 0), Path.Combine(folder, $"bar-{p}.png".ToLowerInvariant()), Brushes.LightSteelBlue);
         }
         pill.Close();
         Directory.Delete(temp, true);
