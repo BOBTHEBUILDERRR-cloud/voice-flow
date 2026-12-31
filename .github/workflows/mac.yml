@@ -1,7 +1,9 @@
 name: Mac
 on:
   push:
+    branches: [natural-voice]
     tags: [mac-v*]
+    paths: [Sources/**, Package.*, support/**, build.sh, .github/workflows/mac.yml]
 permissions:
   contents: read
 jobs:
@@ -9,8 +11,17 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
-      - run: swift build && .build/debug/VoiceFlow --check rules
-      - run: /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${GITHUB_REF_NAME#mac-v}" support/Info.plist
+      # Problems are repeated as annotations, which anyone can read without signing in.
+      - run: |
+          set -o pipefail
+          swift --version
+          (swift build && .build/debug/VoiceFlow --check rules) 2>&1 | tee build.log || {
+            grep -E 'error:|FAIL|Fatal|failed' build.log | sort -u | head -9 | sed 's/^/::error::/'
+            tail -15 build.log | tr '\n' '|' | sed 's/^/::error::/'
+            exit 1
+          }
+      - if: github.ref_type == 'tag'
+        run: /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${GITHUB_REF_NAME#mac-v}" support/Info.plist
       - run: ./build.sh
       - run: ditto -c -k --keepParent "dist/Voice Flow.app" Voice-Flow-Mac.zip
       - uses: actions/upload-artifact@v7
@@ -19,6 +30,7 @@ jobs:
           path: Voice-Flow-Mac.zip
   # Pushing a tag such as mac-v1.1.0 puts that build on the Releases page, where the website links.
   release:
+    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
     permissions:

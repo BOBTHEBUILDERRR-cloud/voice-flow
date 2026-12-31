@@ -173,6 +173,11 @@ enum TextRules {
         for phrase in ["i think", "thanks", "thank you", "please"] where said.contains(" \(phrase) ") && !kept.contains(" \(phrase) ") {
             return "you left out \"\(phrase)\""
         }
+        // A question that lost its question word has been answered.
+        if let first = i.first(where: { !["um", "uh", "so", "and", "okay", "ok", "hey"].contains($0) }),
+           ["what", "who", "when", "where", "why", "how", "which"].contains(first), !o.contains(where: { $0.hasPrefix(first) }) {
+            return "you answered the question instead of tidying it"
+        }
         // Dropping words is only right when the speaker was correcting themselves.
         let corrections: Set<String> = ["actually", "wait", "scratch", "sorry", "rather", "mean", "no"]
         if known.isDisjoint(with: corrections) {

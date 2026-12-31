@@ -52,6 +52,7 @@ enum Checks {
         expect(TextRules.apply(snippets: s, to: "Send it to my email."), "Send it to a@example.com.", "snippet, no recursion")
         expect(TextRules.apply(snippets: s, to: "My email."), "a@example.com", "snippet alone")
         expect(TextRules.isFaithful("Let's meet at 3 on Friday.", to: "um so lets meet at 2 actually 3 on friday"), true, "faithful")
+        expect(TextRules.isFaithful("The capital of France is Paris.", to: "what is the capital of france"), false, "a short answer is rejected")
         expect(TextRules.isFaithful("The capital of France is Paris, a city on the Seine.", to: "what is the capital of france"), false, "answering is rejected")
         expect(TextRules.numberedList("Three things. First, call the bank. Second, get milk. And third, rest."), "Three things:\n1. Call the bank\n2. Get milk\n3. Rest", "spoken list")
         let prose = "The first time I went, the second floor was closed."
