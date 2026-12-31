@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Flow for Windows</title>
+<meta name="description" content="Hold a key, talk, and your words land wherever you're typing. Free, and your voice stays on your PC.">
+<link rel="icon" href="icon.png">
+<style>
+:root { color-scheme: light dark; --back: light-dark(#F4F6F7, #14181B); --card: light-dark(#FFF, #1D2327); --line: light-dark(#DCE2E5, #2C3439);
+  --ink: light-dark(#172126, #EDF2F4); --soft: light-dark(#5B6970, #9BA9B0); --accent: light-dark(#0B7A75, #3CC9BC); --on: light-dark(#FFF, #08201E); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--ink); font: 17px/1.6 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 72px 24px 56px; }
+header img { width: 84px; display: block; margin-left: -8px; }
+h1 { font-size: clamp(34px, 7vw, 52px); line-height: 1.1; letter-spacing: -.02em; margin: 16px 0; text-wrap: balance; }
+h2 { font-size: 22px; margin: 56px 0 12px; }
+p { margin: 0 0 16px; }
+.lead { font-size: 20px; color: var(--soft); max-width: 32em; }
+.get { display: inline-block; margin-top: 12px; padding: 14px 26px; border-radius: 10px; background: var(--accent); color: var(--on); font-weight: 600; text-decoration: none; }
+.get:hover { filter: brightness(1.08); }
+a { color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.small { font-size: 15px; color: var(--soft); margin-top: 12px; }
+ol { padding-left: 1.3em; } li { margin-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+td { padding: 12px 16px; border-top: 1px solid var(--line); } tr:first-child td { border-top: 0; }
+td:first-child { width: 45%; }
+kbd { font: inherit; font-weight: 600; }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; color: var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <h1>Hold a key, talk, let go.</h1>
+    <p class="lead">Voice Flow types what you say into whatever app you're using. It's free, and your voice never leaves your PC.</p>
+    <a class="get" href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/releases/download/windows-v0.1.0/Voice-Flow-Windows.zip">Download for Windows</a>
+    <p class="small">Version 0.1, an early test version. Windows 10 or 11, 64-bit.</p>
+  </header>
+
+  <h2>Set it up</h2>
+  <ol>
+    <li>Right-click the downloaded zip, choose <b>Extract All</b>, and open <b>Voice Flow.exe</b> from the new folder.</li>
+    <li>Windows may warn you that it doesn't recognise the app, because it isn't signed with a paid certificate. Choose <b>More info</b>, then <b>Run anyway</b>. The code is <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/tree/windows/windows">public</a> if you want to check it first.</li>
+    <li>The first time, it downloads its speech model (574 MB). After that, dictation works offline.</li>
+  </ol>
+  <p class="small">If it says it can't load a library, install <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft's Visual C++ runtime</a> and open it again.</p>
+
+  <h2>Use it</h2>
+  <table>
+    <tr><td>Hold <kbd>Right Ctrl</kbd></td><td>Talk, then let go to paste</td></tr>
+    <tr><td>Double-tap <kbd>Right Ctrl</kbd></td><td>Hands-free. Tap again to finish</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Cancel</td></tr>
+  </table>
+  <p class="small">It can't type into apps that are running as administrator.</p>
+
+  <footer>Voice Flow started as a <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow">Mac app</a>. Found a problem? <a href="https://github.com/BOBTHEBUILDERRR-cloud/voice-flow/issues">Report it here</a>.</footer>
+</main>
+</body>
+</html>
