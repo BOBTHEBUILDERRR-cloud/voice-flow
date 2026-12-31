@@ -128,5 +128,33 @@ toneButtons.forEach(b => b.onclick = () => {
 });
 
 // --- Things that play when you reach them ---
-const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); setTimeout(() => e.target.classList.add("done"), still ? 0 : 450); } }), { threshold: .7 });
-$$(".fix, article").forEach(e => seen.observe(e));
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); setTimeout(() => e.target.classList.add("done"), still ? 0 : 450); } }), { threshold: .35 });
+$$(".fix, article, .frames").forEach(e => seen.observe(e));
+
+// --- The ribbon of sound at the top, which leans towards the pointer ---
+const mix = ["#8CE5D6", "#A9C9FF", "#CDB2FF", "#FFB7D2", "#FFD0A0"], ribbon = $("#ribbon");
+const ribs = Array.from({ length: 45 }, (_, i) => {
+  const b = document.createElement("i"), at = i / 44 * (mix.length - 1), n = Math.min(mix.length - 2, Math.floor(at));
+  b.style.setProperty("--c", `color-mix(in oklab, ${mix[n + 1]} ${(at - n) * 100}%, ${mix[n]})`);
+  b.style.transform = `scaleY(${.12 + .7 * Math.abs(Math.sin(i * .55) * Math.cos(i * .17))})`;
+  return ribbon.appendChild(b);
+});
+let pointer = -1, ribbonOn = false;
+addEventListener("pointermove", e => pointer = e.clientX, { passive: true });
+function sway(t) {
+  if (!ribbonOn) return;
+  const box = ribbon.getBoundingClientRect(), left = ribs[0].getBoundingClientRect().left, step = (box.width - 2 * (left - box.left)) / ribs.length;
+  ribs.forEach((b, i) => {
+    const near = pointer < 0 ? 0 : Math.exp(-(((left + i * step) - pointer) ** 2) / 9000);
+    b.style.transform = `scaleY(${Math.min(1, .1 + .62 * (Math.sin(t / 620 + i * .38) * .5 + .5) ** 2 * (.55 + .45 * Math.sin(t / 1300 + i * .17)) + near * .5)})`;
+  });
+  requestAnimationFrame(sway);
+}
+if (!still) new IntersectionObserver(([e]) => { const was = ribbonOn; ribbonOn = e.isIntersecting; if (ribbonOn && !was) requestAnimationFrame(sway); }).observe(ribbon);
+
+// --- Pro modes ---
+const made = ["Hi Priya,\n\nThe slides are done. I still need your numbers by Wednesday, please.\n\nThanks!", "- [ ] Tell Priya the slides are done\n- [ ] Get Priya's numbers by Wednesday\n- [ ] Book the room", "Dile a Priya que las diapositivas están listas, que todavía necesito sus números para el miércoles, y reserva la sala.", "Goal: write a short message to Priya.\n\nInclude:\n- The slides are finished\n- I need her numbers by Wednesday\n\nThen remind me to book the room."];
+const pros = $$("[data-pro]"), became = $("#became");
+function showPro(b) { pressOne(pros, b); became.textContent = made[b.dataset.pro]; became.classList.remove("pop"); void became.offsetWidth; became.classList.add("pop"); }
+pros.forEach(b => b.onclick = () => showPro(b));
+became.textContent = made[0];
