@@ -20,10 +20,21 @@ jobs:
       # Uses the real app on a real desktop: takes a picture of every screen, then talks to it.
       - name: Pictures
         run: |
-          $p = Start-Process "out/Voice Flow/Voice Flow.exe" "--shots","$pwd/shots" -PassThru
-          if (-not $p.WaitForExit(120000)) { $p.Kill(); echo "::error::Pictures took too long" }
-          if (Test-Path shots/problem.txt) { echo "::error::$((Get-Content shots/problem.txt -Raw).Replace("`r","").Replace("`n","%0A"))" }
-          echo "::notice::Pictures exit $($p.ExitCode), $((Get-ChildItem shots -ErrorAction SilentlyContinue).Count) files"
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $began = Get-Date
+          $bad = $false
+          try {
+            $p = Start-Process "$pwd/out/Voice Flow/Voice Flow.exe" -ArgumentList "--shots","$pwd/shots" -PassThru
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); $bad = $true; "Took too long" | Add-Content shots/report.txt }
+            else { "Exit code $($p.ExitCode)" | Add-Content shots/report.txt; if ($p.ExitCode -ne 0) { $bad = $true } }
+          } catch { $bad = $true; "Could not start: $_" | Add-Content shots/report.txt }
+          if ($bad) {
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = $began } -ErrorAction SilentlyContinue |
+              Where-Object ProviderName -in "SideBySide",".NET Runtime","Application Error" |
+              ForEach-Object { $_.Message } | Add-Content shots/report.txt
+          }
+          Get-Content shots/report.txt
+          if ($bad) { exit 1 }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
