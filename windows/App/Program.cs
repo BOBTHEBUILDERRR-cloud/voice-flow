@@ -65,6 +65,8 @@ static class Program
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Voice Flow;component/Styles.xaml") });
+        // Found by looking in the app itself, so it works whatever name Windows gives the font.
+        if (System.Windows.Media.Fonts.GetFontFamilies(new Uri("pack://application:,,,/"), "./Assets/").FirstOrDefault() is { } display) app.Resources["Display"] = display;
         return app;
     }
 }

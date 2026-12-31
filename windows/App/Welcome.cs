@@ -65,7 +65,7 @@ sealed class Welcome : Grid
         box.KeyDown += (_, e) => { if (e.Key == Key.Enter) Save(); };
         box.Loaded += (_, _) => box.Focus();
         return [new Bars(34, idle: true) { Width = 260, Height = 92, Look = BarLook.Aurora, Blend = Theme.Dark ? Theme.Glow(c.Settings.Accent) : [Theme.Tint(c.Settings.Accent, false), Theme.Tint(Accent.Purple, true), Theme.Tint(Accent.Orange, true)], HorizontalAlignment = HorizontalAlignment.Center },
-            Big("Talk. It types."), Small("Voice Flow turns what you say into clean text, in any app on your PC."), box, Go("Let's go", Save)];
+            Big("Talk. It types."), Small("Say it however it comes out. Clean text lands in any app."), box, Go("Let's go", Save)];
     }
 
     FrameworkElement[] Keys(Action next) =>
@@ -93,7 +93,7 @@ sealed class Welcome : Grid
     {
         if (c.Settings.Provider == AIProvider.None) c.Store.Update(c.Settings with { Provider = AIProvider.Groq });
         var go = Go(c.AI == null ? "Skip for now" : "Next", next);
-        return [Big("Give it a brain", 38), Small("Ask questions out loud, change text by talking, and get smarter clean-up."),
+        return [Big("Give it a brain", 38), Small("Ask questions out loud and change text by talking."),
             Ui.Card(new AiSetup(c, () => go.Content = c.AI == null ? "Skip for now" : "Next"), 24), go];
     }
 
@@ -110,7 +110,7 @@ sealed class Welcome : Grid
         Say();
         c.EngineChanged += Say;
         state.Unloaded += (_, _) => c.EngineChanged -= Say;
-        return [new TextBlock { Text = "🎉", FontSize = 58, HorizontalAlignment = HorizontalAlignment.Center }, Big(name == "" ? "You're all set" : $"You're all set, {name}"), state,
+        return [Ui.Emoji("🎉", 58), Big(name == "" ? "You're all set" : $"You're all set, {name}"), state,
             Go("Start talking", () => { c.Store.Update(c.Settings with { Welcomed = true, Name = name }); done(); })];
     }
 }

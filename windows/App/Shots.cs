@@ -53,7 +53,7 @@ static class Shots
         using (var d = v.RenderOpen())
         {
             if (behind != null) d.DrawRectangle(behind, null, new(size));
-            d.DrawRectangle(new VisualBrush(e) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new(size));
+            d.DrawRectangle(new VisualBrush(e) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new(size) }, null, new(size));
         }
         var image = new RenderTargetBitmap((int)(size.Width * scale), (int)(size.Height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         image.Render(v);
@@ -64,6 +64,9 @@ static class Shots
 
     static async Task All(string folder)
     {
+        var display = (FontFamily)Application.Current.Resources["Display"];
+        new Typeface(display, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal).TryGetGlyphTypeface(out var face);
+        File.AppendAllText(Path.Combine(folder, "report.txt"), $"Headline font: {display.Source}, really {face?.FamilyNames.Values.FirstOrDefault()}\n");
         var temp = Path.Combine(Path.GetTempPath(), $"vf-shots-{Guid.NewGuid()}");
         var c = new Controller(Sample(temp));
         foreach (var (look, accent) in new[] { (Appearance.Light, Accent.Purple), (Appearance.Dark, Accent.Teal) })

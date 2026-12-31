@@ -31,6 +31,14 @@ static class Ui
         new TextBlock { Text = s, FontSize = size, TextWrapping = TextWrapping.Wrap, LineHeight = size * 1.12, LineStackingStrategy = LineStackingStrategy.BlockLineHeight }
             .Res(TextBlock.ForegroundProperty, "Ink").Res(TextBlock.FontFamilyProperty, "Display");
 
+    /// <summary>A symbol in the accent colour. Windows apps like this one can't draw emoji in full colour.</summary>
+    public static TextBlock Emoji(string s, double size) =>
+        new TextBlock { Text = s, FontSize = size, FontFamily = new("Segoe UI Emoji"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center }.Res(TextBlock.ForegroundProperty, "Accent");
+
+    /// <summary>The same, on a soft tile.</summary>
+    public static Border Badge(string s, double size = 20) =>
+        new Border { Width = size * 2, Height = size * 2, CornerRadius = new(size * .65), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Child = Emoji(s, size) }.Res(Border.BackgroundProperty, "Fill");
+
     public static TextBlock Icon(string glyph, double size = 16, string ink = "Muted") =>
         new TextBlock { Text = glyph, FontSize = size, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center }.Res(TextBlock.ForegroundProperty, ink).Res(TextBlock.FontFamilyProperty, "Icons");
 
@@ -165,7 +173,7 @@ static class Ui
         new Border { Child = Text(s, 12, bold: true).With(t => t.TextWrapping = TextWrapping.NoWrap), CornerRadius = new(8), Padding = new(9, 3, 9, 3), BorderThickness = new(1, 1, 1, 2) }.Res(Border.BackgroundProperty, "Input").Res(Border.BorderBrushProperty, "Track");
 
     public static FrameworkElement Empty(string emoji, string title, string text) =>
-        Card(Down(6, new TextBlock { Text = emoji, FontSize = 34, HorizontalAlignment = HorizontalAlignment.Center }, Title(title, 19).With(t => t.HorizontalAlignment = HorizontalAlignment.Center),
+        Card(Down(6, Emoji(emoji, 34), Title(title, 19).With(t => t.HorizontalAlignment = HorizontalAlignment.Center),
             Text(text, 13, "Muted").With(t => { t.TextAlignment = TextAlignment.Center; t.HorizontalAlignment = HorizontalAlignment.Center; t.MaxWidth = 420; })), 34);
 
     public static TextBlock LinkTo(string label, string url)

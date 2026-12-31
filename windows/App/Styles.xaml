@@ -133,8 +133,8 @@
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
       <Border x:Name="b" Background="{DynamicResource Input}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14">
         <Grid>
-          <TextBlock x:Name="hint" Text="{TemplateBinding Tag}" Margin="{TemplateBinding Padding}" Foreground="{DynamicResource Muted}" IsHitTestVisible="False" Visibility="Collapsed" TextTrimming="CharacterEllipsis" />
-          <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Padding="-2,0" />
+          <Border x:Name="hint" Padding="{TemplateBinding Padding}" IsHitTestVisible="False" Visibility="Collapsed"><TextBlock Text="{TemplateBinding Tag}" Margin="2,0" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" /></Border>
+          <ScrollViewer x:Name="PART_ContentHost" />
         </Grid>
       </Border>
       <ControlTemplate.Triggers>
@@ -153,7 +153,7 @@
     <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox">
       <Border x:Name="b" Background="{DynamicResource Input}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14">
-        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+        <ScrollViewer x:Name="PART_ContentHost" />
       </Border>
       <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}" /></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>

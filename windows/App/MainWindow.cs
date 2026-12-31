@@ -110,6 +110,7 @@ sealed class MainWindow : Window
     {
         Where = p;
         if (nav.TryGetValue(p, out var b)) b.IsChecked = true;
+        else foreach (var other in nav.Values) other.IsChecked = false;
         FrameworkElement page = p switch
         {
             Place.Home => new HomePage(c, this), Place.Ask => new AskPage(c, this), Place.Dictionary => new DictionaryPage(c), Place.Snippets => new SnippetsPage(c), Place.Style => new StylePage(c), Place.Notes => new NotesPage(c),
@@ -153,13 +154,14 @@ sealed class MainWindow : Window
 /// <summary>A page that scrolls, with a big title.</summary>
 abstract class Page : ScrollViewer
 {
-    readonly StackPanel body = new() { Margin = new(44, 58, 44, 44), MaxWidth = 780 };
+    readonly StackPanel body = new() { Margin = new(44, 14, 44, 44), MaxWidth = 780 };
     int count;
 
     protected Page(string title, string subtitle)
     {
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         Content = body;
+        Margin = new(0, 44, 0, 0);          // below the window buttons
         Focusable = false;
         body.Children.Add(Ui.Title(title));
         body.Children.Add(Ui.Text(subtitle, 14.5, "Muted").With(t => t.Margin = new(0, 8, 0, 8)));

@@ -18,7 +18,7 @@ sealed class HomePage : Page
 
     static string Greeting(string name)
     {
-        var part = DateTime.Now.Hour switch { < 5 => "Up late", < 12 => "Good morning", < 18 => "Good afternoon", _ => "Good evening" };
+        var part = Shots.Active ? "Good afternoon" : DateTime.Now.Hour switch { < 5 => "Up late", < 12 => "Good morning", < 18 => "Good afternoon", _ => "Good evening" };
         return name == "" ? part : $"{part}, {name}";
     }
 
@@ -85,7 +85,7 @@ sealed class HomePage : Page
             var words = Ui.Down(2, Ui.Text(title, 14, bold: true), Ui.Text(text, 12.5, "Muted"));
             if (progress is { } p) words.Children.Add(new ProgressBar { Height = 6, Maximum = 1, Value = p, BorderThickness = new(0), Margin = new(0, 9, 0, 2) }.Res(ForegroundProperty, "Accent").Res(BackgroundProperty, "Track"));
             var row = new DockPanel();
-            var icon = new TextBlock { Text = emoji, FontSize = 24, Margin = new(0, 0, 15, 0), VerticalAlignment = VerticalAlignment.Center };
+            var icon = Ui.Badge(emoji).With(b => b.Margin = new(0, 0, 15, 0));
             row.Children.Add(icon);
             row.Children.Add(Ui.Split(words, button == null ? null : Ui.Button(button, act!, "Filled")));
             setup.Children.Add(Ui.Card(row, 16).With(b => b.Margin = new(0, setup.Children.Count == 0 ? 0 : 10, 0, 0)));
@@ -146,7 +146,7 @@ sealed class AskPage : Grid
         var ideas = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         foreach (var (emoji, idea) in new[] { ("🧠", "Explain compound interest simply"), ("💡", "Give me 5 names for a study group"), ("💬", "What's a polite way to say no to a meeting?"), ("🍝", "What can I cook with eggs, rice and spinach?") })
         {
-            var b = new Button { Content = Ui.Across(13, new TextBlock { Text = emoji, FontSize = 18 }, Ui.Text(idea, 14)), Margin = new(0, 0, 0, 10) }.Res(StyleProperty, "CardButton");
+            var b = new Button { Content = Ui.Across(13, Ui.Emoji(emoji, 18), Ui.Text(idea, 14)), Margin = new(0, 0, 0, 10) }.Res(StyleProperty, "CardButton");
             b.Click += (_, _) => a.Ask(idea);
             ideas.Children.Add(b);
             Ui.Appear(b, ideas.Children.Count * .06);
@@ -260,7 +260,7 @@ sealed class StylePage : Page
                 Show();
                 Ui.Appear(example, 0, 6);
             });
-            var top = Ui.Split(Ui.Across(13, new TextBlock { Text = emoji, FontSize = 22, VerticalAlignment = VerticalAlignment.Center }, Ui.Down(0, Ui.Text(cat.Label(), 14.5, bold: true), Ui.Text(cat.Examples(), 12, "Muted"))), pick);
+            var top = Ui.Split(Ui.Across(13, Ui.Badge(emoji), Ui.Down(0, Ui.Text(cat.Label(), 14.5, bold: true), Ui.Text(cat.Examples(), 12, "Muted"))), pick);
             Add(Ui.Card(Ui.Down(13, top, new Border { CornerRadius = new(14), Padding = new(15, 11, 15, 12), Child = example }.Res(Border.BackgroundProperty, "Fill"), detail)));
         }
     }
@@ -323,7 +323,7 @@ sealed class NotesPage : Grid
         list.Children.Clear();
         foreach (var n in c.Store.Notes.OrderByDescending(x => x.Modified))
         {
-            var b = new RadioButton { GroupName = "notes", IsChecked = n.Id == open?.Id, Content = Ui.Down(1, Ui.Text(n.Title, 13, bold: true).With(t => { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; t.MaxWidth = 170; }), Ui.Text($"{n.Modified:d MMM, t}", 11, "Muted")), Height = 52 }.Res(StyleProperty, "Choice");
+            var b = new RadioButton { GroupName = "notes", IsChecked = n.Id == open?.Id, Content = Ui.Down(1, Ui.Text(n.Title, 13, bold: true).With(t => { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; t.MaxWidth = 170; t.HorizontalAlignment = HorizontalAlignment.Left; }), Ui.Text($"{n.Modified:d MMM}, {n.Modified:t}", 11, "Muted")), Height = 52 }.Res(StyleProperty, "Choice");
             b.Style = null;
             b.Template = NoteTemplate;
             b.Cursor = Cursors.Hand;

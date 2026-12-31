@@ -12,7 +12,7 @@ sealed class ProPage : Page
     {
         (string, string, string)[] things =
         [
-            ("🪄", "Modes", "Ramble, and get a finished email, to-do list, meeting notes or AI prompt. Make your own too."),
+            ("✨", "Modes", "Ramble, and get a finished email, to-do list, meeting notes or AI prompt. Make your own too."),
             ("🌍", "Live translation", "Speak your language and it types another one."),
             ("🎧", "Files", "Drop in a recording or video and get the words, plus a summary."),
             ("📊", "Insights", "A year of talking at a glance: best days, top apps, favourite words."),
@@ -20,7 +20,7 @@ sealed class ProPage : Page
             ("📤", "Export", "Save everything you've ever said as a spreadsheet or document."),
         ];
         for (int i = 0; i < things.Length; i += 2)
-            Add(Ui.Columns(14, things.Skip(i).Take(2).Select(t => (UIElement)Ui.Card(Ui.Down(7, new TextBlock { Text = t.Item1, FontSize = 28 }, Ui.Title(t.Item2, 18), Ui.Text(t.Item3, 13, "Muted")))).ToArray()), 14);
+            Add(Ui.Columns(14, things.Skip(i).Take(2).Select(t => (UIElement)Ui.Card(Ui.Down(7, Ui.Badge(t.Item1), Ui.Title(t.Item2, 18), Ui.Text(t.Item3, 13, "Muted")))).ToArray()), 14);
         Add(Ui.Card(Ui.Split(Ui.Down(3, Ui.Title(c.Settings.Pro ? "Pro is on" : "Free while it's new", 20), Ui.Text(c.Settings.Pro ? "Thanks for trying it early." : "Pro costs nothing during early access. No account and no card.", 13, "Muted")),
             c.Settings.Pro ? Ui.Button("Turn off", () => { c.Store.Update(c.Settings with { Pro = false }); window.Build(Place.Pro); })
                 : Ui.Button("Turn on Pro", () => { c.Store.Update(c.Settings with { Pro = true }); window.Build(Place.Modes); }, "Glow")), 24), 18);
@@ -65,7 +65,7 @@ sealed class ModesPage : Page
         void Tile(AiMode? m, string icon, string title, string text)
         {
             bool on = c.Settings.ActiveMode == m?.Id;
-            var words = Ui.Down(5, Ui.Split(new TextBlock { Text = icon, FontSize = 25 }, on ? new Border { CornerRadius = new(10), Padding = new(9, 2, 9, 3), Child = Ui.Text("On", 11.5, "OnAccent", true) }.Res(Border.BackgroundProperty, "Accent") : null,
+            var words = Ui.Down(5, Ui.Split(Ui.Badge(icon, 17), on ? new Border { CornerRadius = new(10), Padding = new(9, 2, 9, 3), Child = Ui.Text("On", 11.5, "OnAccent", true) }.Res(Border.BackgroundProperty, "Accent") : null,
                 m != null && c.Store.Modes.Contains(m) ? Ui.IconButton(Icons.Edit, "Edit", () => { editing = m.Id; name.Text = m.Name; emoji.Text = m.Emoji; order.Text = m.Prompt; name.Focus(); }) : null,
                 m != null && c.Store.Modes.Contains(m) ? Ui.IconButton(Icons.Delete, "Delete", () => { if (editing == m.Id) editing = null; c.Store.Delete(m); }) : null),
                 Ui.Text(title, 14, bold: true), Ui.Text(text, 12, "Muted").With(t => { t.MaxHeight = 52; t.TextTrimming = TextTrimming.CharacterEllipsis; }));
