@@ -1,4 +1,7 @@
 # voice-flow
+
+**[Download Voice Flow for Windows](https://bobthebuilderrr-cloud.github.io/voice-flow/)** (early test version)
+
 This is voice-flow, a push-to-talk dictation app for my Apple silicon Mac.
 Read README.md and flow.py first.
 
